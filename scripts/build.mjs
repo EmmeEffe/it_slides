@@ -3,10 +3,13 @@
 // Con `npm run build -- --senza-pdf` salta l'esportazione PDF (più veloce in locale).
 // I file nella cartella cl<N>/file/ (es. codice da scaricare) vengono copiati così come sono
 // in dist/cl<N>/file/ e compaiono nell'indice sotto la classe.
+// Gli esercizi (cl<N>/esercizi/*.md, vedi scripts/esercizi.mjs) diventano pagine HTML in
+// dist/cl<N>/esercizi/. Con `npm run build -- --solo-esercizi` salta le slide (anteprima veloce).
 
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { elencoEsercizi, scriviEsercizi, stelline } from './esercizi.mjs'
 
 const radice = resolve(import.meta.dirname, '..')
 const dist = join(radice, 'dist')
@@ -14,7 +17,8 @@ const dist = join(radice, 'dist')
 // su GitHub Actions il sito è pubblicato in /<nome-repo>/
 const repo = process.env.GITHUB_REPOSITORY?.split('/')[1] ?? 'presentazioni'
 
-const conPdf = !process.argv.includes('--senza-pdf')
+const soloEsercizi = process.argv.includes('--solo-esercizi')
+const conPdf = !soloEsercizi && !process.argv.includes('--senza-pdf')
 // nome che Slidev dà al PDF esportato con --download
 const filePdf = 'slidev-exported.pdf'
 
@@ -48,12 +52,13 @@ const classi = sottocartelle(radice)
         titolo: titolo(join(radice, classe, argomento, 'slides.md')) ?? argomento,
       })),
     file: fileIn(join(radice, classe, 'file')),
+    esercizi: elencoEsercizi(join(radice, classe, 'esercizi')),
   }))
-  .filter(c => c.presentazioni.length > 0 || c.file.length > 0)
+  .filter(c => c.presentazioni.length > 0 || c.file.length > 0 || c.esercizi.length > 0)
 
 rmSync(dist, { recursive: true, force: true })
 
-for (const { presentazioni } of classi) {
+for (const { presentazioni } of soloEsercizi ? [] : classi) {
   for (const { cartella } of presentazioni) {
     console.log(`\n▶ ${cartella}`)
     execFileSync('npx', [
@@ -76,11 +81,19 @@ for (const { classe, file } of classi) {
     cpSync(join(radice, classe, 'file'), join(dist, classe, 'file'), { recursive: true })
 }
 
-const sezioni = classi.map(({ classe, presentazioni, file }) => `
+for (const { classe, esercizi } of classi) {
+  if (esercizi.length > 0) scriviEsercizi(esercizi, join(dist, classe, 'esercizi'))
+}
+
+const sezioni = classi.map(({ classe, presentazioni, file, esercizi }) => `
     <section>
       <h2>Classe ${classe.slice(2)}ª</h2>${presentazioni.length > 0 ? `
       <ul>
 ${presentazioni.map(p => `        <li><a href="${p.cartella}/">${p.titolo}</a>${conPdf ? ` <a class="pdf" href="${p.cartella}/${filePdf}" download="${p.argomento}.pdf">PDF</a>` : ''}</li>`).join('\n')}
+      </ul>` : ''}${esercizi.length > 0 ? `
+      <h3>Esercizi</h3>
+      <ul>
+${esercizi.map(e => `        <li><a href="${classe}/esercizi/${e.nome}.html">${e.titolo}</a>${e.livello ? ` <span class="livello" title="Difficoltà ${e.livello} su 3">${stelline(e.livello)}</span>` : ''}</li>`).join('\n')}
       </ul>` : ''}${file.length > 0 ? `
       <h3>File</h3>
       <ul>
@@ -107,6 +120,7 @@ writeFileSync(join(dist, 'index.html'), `<!doctype html>
     ul { padding-left: 1.2rem; }
     a { color: var(--link); text-decoration: none; }
     a:hover { text-decoration: underline; }
+    .livello { margin-left: 0.4rem; color: #d97706; font-size: 0.85rem; letter-spacing: 0.1em; }
     a.pdf { margin-left: 0.5rem; padding: 0 0.4rem; border: 1px solid var(--bordo); border-radius: 4px; font-size: 0.8rem; }
   </style>
 </head>

@@ -33,3 +33,29 @@ cl4/
 
 Metti i file (es. codice di partenza) in `cl<classe>/file/`, es. `cl4/file/frazioni.cpp`:
 vengono pubblicati così come sono e compaiono nell'indice sotto la classe, nella sezione "File".
+
+## Esercizi
+
+Ogni esercizio è un file Markdown in `cl<classe>/esercizi/`, es. `cl4/esercizi/01-somma-vettore.md`.
+Il numero davanti decide l'ordine. Diventa una pagina in cui lo studente vede solo il testo;
+gli aiuti si aprono uno alla volta, e ognuno compare solo dopo aver aperto il precedente:
+
+```markdown
+---
+title: Somma degli elementi di un vettore
+livello: 1          # facoltativo, da 1 a 3 (stelline nell'indice)
+---
+
+Testo dell'esercizio, sempre visibile.
+
+## Aiuto: i passaggi da seguire
+
+1. ...
+
+## Aiuto: codice da completare
+
+(blocco di codice: ogni ___ viene evidenziato come spazio da riempire)
+```
+
+Per vedere un'anteprima senza compilare le slide: `npm run build -- --solo-esercizi`,
+poi apri `dist/cl4/esercizi/<nome>.html` nel browser.
