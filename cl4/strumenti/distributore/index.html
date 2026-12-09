@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Il distributore di merendine</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <link rel="stylesheet" href="../comune/stile.css">
+  <style>
+    .macchina { padding: 0.9rem; display: flex; flex-direction: column; gap: 0.9rem; }
+    .vetrina { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+    @media (max-width: 560px) { .vetrina { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .posto { border: 1px solid var(--bordo); border-radius: 8px; padding: 0.5rem 0.6rem 0.6rem; display: flex; flex-direction: column; gap: 0.25rem; background: var(--sfondo); position: relative; }
+    .posto .indice { position: absolute; top: 0.4rem; right: 0.5rem; font: 600 0.8rem ui-monospace, Menlo, Consolas, monospace; color: var(--tenue); }
+    .posto .nome { font-weight: 600; padding-right: 1.6rem; }
+    .posto .prezzo { font-variant-numeric: tabular-nums; }
+    .posto .rimasti { font-size: 0.85rem; color: var(--tenue); width: fit-content; }
+    .posto.esaurito .nome { text-decoration: line-through; color: var(--tenue); }
+    .posto button { margin-top: 0.2rem; }
+    .cassa { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem; }
+    .schermo { position: relative; background: #111827; color: #4ade80; border-radius: 6px; padding: 0.45rem 0.8rem; font: 600 1.05rem/1.3 ui-monospace, Menlo, Consolas, monospace; min-width: 11rem; }
+    .schermo small { display: block; font-size: 0.8rem; color: #a7f3d0; font-weight: 400; min-height: 1.1em; }
+    .schermo.inattivo { color: #6b7280; }
+    .monete { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .moneta { width: 3rem; height: 3rem; border-radius: 50%; padding: 0; font-weight: 700; font-size: 0.85rem; background: #fde68a; border: 2px solid #b45309; color: #78350f; }
+    .moneta.argento { background: #e5e7eb; border-color: #6b7280; color: #374151; }
+    .moneta:disabled { filter: grayscale(1); }
+    .vano { border: 2px dashed var(--bordo); border-radius: 8px; padding: 0.5rem 0.7rem; min-height: 3rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .vano > span.titolo { font-size: 0.85rem; color: var(--tenue); margin-right: 0.3rem; }
+    .vano .preso { background: var(--ok-sfondo); border: 1px solid var(--ok); color: var(--testo); border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.9rem; animation: cade 0.35s ease-out; }
+    .vano .soldi { background: #fef3c7; border-color: #b45309; color: #78350f; }
+    @keyframes cade { from { transform: translateY(-0.8rem); opacity: 0; } to { transform: none; opacity: 1; } }
+    .chiamata { padding: 0.7rem 0.9rem; font: 1.05rem/1.5 ui-monospace, Menlo, Consolas, monospace; min-height: 3.2rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+    .chiamata .freccia { color: var(--tenue); }
+    .valore-true { color: var(--ok); font-weight: 700; }
+    .valore-false { color: var(--errore); font-weight: 700; }
+    .valore-numero { color: var(--primario); font-weight: 700; }
+    .chiamata .nuova { animation: cade 0.3s ease-out; }
+    ol.storia { margin: 0; padding: 0.5rem 0.9rem 0.7rem 2.6rem; max-height: 16rem; overflow: auto; font: 0.88rem/1.6 ui-monospace, Menlo, Consolas, monospace; border-top: 1px solid var(--bordo); }
+    ol.storia li::marker { color: var(--tenue); }
+    ol.storia .commento { color: var(--tenue); }
+    /* stesso suggerimento degli slider, per pulsanti e valori ancora bloccati */
+    .bloccabile { position: relative; display: inline-flex; }
+    .bloccabile.inattivo > * { opacity: 0.55; }
+    .bloccabile.inattivo::after {
+      content: attr(data-suggerimento); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+      width: max-content; max-width: 15rem; padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.85rem; line-height: 1.35; font-weight: 400;
+      background: var(--testo); color: var(--carta); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 3;
+    }
+    .bloccabile.inattivo:hover::after, .bloccabile.inattivo.mostra::after { opacity: 1; }
+  </style>
+  <script type="module" src="distributore.js"></script>
+</head>
+<body>
+  <main>
+    <a class="torna" href="../../../index.html">← Tutte le presentazioni e gli esercizi</a>
+    <h1>Il distributore di merendine</h1>
+    <p class="sottotitolo">Completa la classe <code>Distributore</code>, poi premi <strong>▶ Accendi il distributore</strong> e usalo: ogni pulsante chiama un metodo della tua classe.</p>
+
+    <div class="layout">
+      <section class="colonna">
+        <div class="pannello istruzioni">
+          <div class="intestazione"><span>Istruzioni</span></div>
+          <p style="color: var(--testo); margin-top: 0.6rem;">Nel codice di partenza c'è già la <code>struct Elemento</code> (nome, prezzo, quantità) e la classe ha un vettore <code>elementi</code> di 6 elementi, riempito nel costruttore, con i metodi <code>getNome</code> e <code>getPrezzo</code>. Completa tu il resto:</p>
+          <ol>
+            <li><strong>Il credito.</strong> Aggiungi nella parte <code>private</code> una variabile per il credito e nel costruttore falla partire da 0.</li>
+            <li><strong>Le monete.</strong> Scrivi <code>void inserisciMoneta(double valore)</code>, che aggiunge la moneta al credito. Si attivano le monete.</li>
+            <li><strong>Il display.</strong> Scrivi <code>double getCredito()</code>, che restituisce il credito. Si accende il display.</li>
+            <li><strong>Le quantità.</strong> Scrivi <code>int getQuantita(int i)</code>, che restituisce quanti pezzi restano dell'elemento in posizione <code>i</code>. Compaiono sotto ogni prodotto.</li>
+            <li><strong>L'erogazione.</strong> Scrivi <code>bool erogaElemento(int i)</code>: se la posizione <code>i</code> esiste, l'elemento non è esaurito e il credito basta, toglie un pezzo, scala il prezzo dal credito e restituisce <code>true</code>; altrimenti non cambia niente e restituisce <code>false</code>. Si attivano i pulsanti <em>Eroga</em>.</li>
+          </ol>
+          <p class="extra"><strong>Extra · il resto.</strong> Scrivi <code>double resto()</code>, che restituisce il credito rimasto e lo azzera. Si attiva il pulsante <em>Resto</em>.</p>
+          <p>Dopo ogni step premi <strong>▶ Accendi il distributore</strong> per provare il codice. Alla fine premi <strong>✓ Verifica</strong>. Il <code>main</code> e gli <code>#include</code> non servono: li aggiunge la pagina.</p>
+        </div>
+
+        <div class="pannello">
+          <div class="intestazione">
+            <span>La tua classe</span>
+            <button type="button" class="piccolo" id="ripristina" title="Cancella il codice e riparti dal codice di partenza">Ricomincia da capo</button>
+          </div>
+          <div id="editor"></div>
+        </div>
+
+        <div class="comandi">
+          <button type="button" class="primario" id="avvia">▶ Accendi il distributore</button>
+          <button type="button" id="verifica">✓ Verifica</button>
+          <span class="stato" id="stato" role="status"></span>
+        </div>
+        <div class="avanzamento" id="avanzamento" hidden><div></div></div>
+
+        <div class="pannello messaggi" id="messaggi" aria-live="polite"></div>
+        <div class="pannello verifica" id="risultati-verifica" aria-live="polite"></div>
+      </section>
+
+      <section class="colonna">
+        <div class="pannello">
+          <div class="intestazione">
+            <span>Il distributore</span>
+            <button type="button" class="piccolo" id="riaccendi" title="Ricomincia con un distributore appena acceso">Spegni e riaccendi</button>
+          </div>
+          <div class="macchina">
+            <div class="vetrina" id="vetrina"></div>
+            <div class="cassa">
+              <span class="bloccabile" id="blocco-credito"><span class="schermo" id="schermo">Credito — €<small id="messaggio-schermo"></small></span></span>
+              <span class="bloccabile" id="blocco-monete"><span class="monete" id="monete"></span></span>
+              <span class="bloccabile" id="blocco-resto"><button type="button" id="resto">Resto</button></span>
+            </div>
+            <div class="vano" id="vano"><span class="titolo">Ritira qui:</span></div>
+          </div>
+        </div>
+
+        <div class="pannello">
+          <div class="intestazione"><span>La chiamata</span></div>
+          <div class="chiamata" id="chiamata"><span class="commento" style="color: var(--tenue)">Quando usi il distributore, qui vedi il metodo che viene chiamato.</span></div>
+          <ol class="storia" id="storia" reversed></ol>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

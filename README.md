@@ -56,6 +56,13 @@ con il link diretto, es. `https://emmeeffe.github.io/it_slides/cl4/strumenti/mot
   `getDirezione`. Il disegno è animato (velocità regolabile) e ci sono 11 sfide con la sagoma
   da ricalcare e il controllo automatico (in `sfide.js`). Se la tartaruga viene passata per
   valore a una funzione, la pagina lo segnala.
+- `cl4/strumenti/distributore/`: distributore di merendine. Il codice di partenza ha la
+  `struct Elemento` (nome, prezzo, quantità), il vettore di 6 elementi e `getNome`/`getPrezzo`;
+  lo studente aggiunge il credito, `inserisciMoneta`, `getCredito`, `getQuantita`,
+  `bool erogaElemento(int i)` e, come extra, `resto()`. Monete, pulsanti e display restano
+  grigi finché il metodo che li usa non c'è; ogni azione mostra la chiamata di metodo e il
+  valore restituito. A ogni azione la pagina riesegue il programma con tutte le azioni fatte
+  finora, così lo stato è quello di un unico oggetto.
 - `cl4/strumenti/comune/`: parti condivise. Il compilatore clang in WebAssembly (circa 60 MB
   scaricati da jsDelivr la prima volta, poi in cache), la logica della pagina
   (`simulatore.js`), editor, grafici, stile e traduzione degli errori (`cpp.js`). Ogni
