@@ -37,6 +37,16 @@
     .torna { font-size: 0.9rem; }
     h1 { margin: 0.4rem 0 0.2rem; font-size: 1.6rem; line-height: 1.25; }
     .sottotitolo { margin: 0 0 1.2rem; color: var(--tenue); }
+    .formule { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 2.5rem; padding: 0.8rem 1.1rem; margin-bottom: 1.2rem; }
+    .formula { display: flex; flex-direction: column; gap: 0.1rem; }
+    .formula .nome { font-size: 0.8rem; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.04em; }
+    .formula .eq { font: 1.25rem/1.4 "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, serif; white-space: nowrap; }
+    .formula var { font-style: italic; }
+    .formula .tenue { font: 0.85rem system-ui, sans-serif; color: var(--tenue); }
+    .frazione { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.75em; line-height: 1.05; text-align: center; margin: 0 0.1em; }
+    .frazione > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.15em; }
+    .legenda { flex-basis: 100%; margin: 0; font-size: 0.85rem; color: var(--tenue); }
+    .legenda var { font: italic 1.1em Georgia, serif; }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.2rem; align-items: start; }
     @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
     .colonna { display: flex; flex-direction: column; gap: 1rem; }
@@ -120,6 +130,13 @@
     <a class="torna" href="../../../index.html">← Tutte le presentazioni e gli esercizi</a>
     <h1>Simulatore: moto uniformemente accelerato</h1>
     <p class="sottotitolo">Completa la classe <code>Moto</code> in C++, poi premi <strong>▶ Avvia simulazione</strong> e guarda come si muove l'oggetto.</p>
+
+    <section class="pannello formule" aria-label="Formule del moto uniformemente accelerato">
+      <div class="formula"><span class="nome">Posizione</span><span class="eq"><var>x</var>(<var>t</var>) = <var>x</var><sub>0</sub> + <var>v</var><sub>0</sub>·<var>t</var> + <span class="frazione"><span>1</span><span>2</span></span>·<var>a</var>·<var>t</var><sup>2</sup></span></div>
+      <div class="formula"><span class="nome">Velocità</span><span class="eq"><var>v</var>(<var>t</var>) = <var>v</var><sub>0</sub> + <var>a</var>·<var>t</var></span></div>
+      <div class="formula"><span class="nome">Accelerazione</span><span class="eq"><var>a</var>(<var>t</var>) = <var>a</var> &nbsp;<span class="tenue">(costante)</span></span></div>
+      <p class="legenda"><var>x</var><sub>0</sub> posizione iniziale (m) · <var>v</var><sub>0</sub> velocità iniziale (m/s) · <var>a</var> accelerazione (m/s²) · <var>t</var> tempo (s)</p>
+    </section>
 
     <div class="layout">
       <section class="colonna">
