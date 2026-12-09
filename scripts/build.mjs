@@ -5,9 +5,11 @@
 // in dist/cl<N>/file/ e compaiono nell'indice sotto la classe.
 // Gli esercizi (cl<N>/esercizi/*.md, vedi scripts/esercizi.mjs) diventano pagine HTML in
 // dist/cl<N>/esercizi/. Con `npm run build -- --solo-esercizi` salta le slide (anteprima veloce).
-// Gli strumenti (cl<N>/strumenti/<nome>/, pagine HTML già pronte come il simulatore del moto)
-// vengono copiati così come sono in dist/cl<N>/strumenti/ ma non compaiono nell'indice:
-// si raggiungono con il link diretto, es. .../cl4/strumenti/moto/
+// Gli strumenti (cl<N>/strumenti/<nome>/index.html, pagine HTML già pronte come il simulatore
+// del moto) vengono copiati così come sono in dist/cl<N>/strumenti/ e compaiono nell'indice
+// sotto "Laboratori", con il <title> della pagina, la sua <meta name="description"> e
+// nell'ordine dato da <meta name="ordine">. La cartella comune/ (parti condivise) non è uno
+// strumento e non compare.
 
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -43,6 +45,24 @@ function titolo(file) {
   return riga ? riga[1].trim().replace(/^['"]|['"]$/g, '') : null
 }
 
+// <title>, descrizione e ordine di una pagina di strumento
+function infoStrumento(file) {
+  const html = readFileSync(file, 'utf8')
+  const meta = nome => html.match(new RegExp(`<meta name="${nome}" content="([^"]*)"`))?.[1]
+  return {
+    titolo: html.match(/<title>([^<]*)<\/title>/)?.[1].trim(),
+    descrizione: meta('description'),
+    ordine: Number(meta('ordine') ?? 1000),
+  }
+}
+
+const elencoStrumenti = (classe, dir) => existsSync(dir)
+  ? sottocartelle(dir)
+      .filter(nome => nome !== 'comune' && existsSync(join(dir, nome, 'index.html')))
+      .map(nome => ({ cartella: `${classe}/strumenti/${nome}`, nome, ...infoStrumento(join(dir, nome, 'index.html')) }))
+      .sort((a, b) => a.ordine - b.ordine || a.nome.localeCompare(b.nome))
+  : []
+
 const classi = sottocartelle(radice)
   .filter(nome => /^cl\d+$/.test(nome))
   .map(classe => ({
@@ -56,8 +76,9 @@ const classi = sottocartelle(radice)
       })),
     file: fileIn(join(radice, classe, 'file')),
     esercizi: elencoEsercizi(join(radice, classe, 'esercizi')),
+    strumenti: elencoStrumenti(classe, join(radice, classe, 'strumenti')),
   }))
-  .filter(c => c.presentazioni.length > 0 || c.file.length > 0 || c.esercizi.length > 0)
+  .filter(c => c.presentazioni.length > 0 || c.file.length > 0 || c.esercizi.length > 0 || c.strumenti.length > 0)
 
 rmSync(dist, { recursive: true, force: true })
 
@@ -93,7 +114,7 @@ for (const classe of sottocartelle(radice).filter(nome => /^cl\d+$/.test(nome)))
   if (existsSync(strumenti)) cpSync(strumenti, join(dist, classe, 'strumenti'), { recursive: true })
 }
 
-const sezioni = classi.map(({ classe, presentazioni, file, esercizi }) => `
+const sezioni = classi.map(({ classe, presentazioni, file, esercizi, strumenti }) => `
     <section>
       <h2>Classe ${classe.slice(2)}ª</h2>${presentazioni.length > 0 ? `
       <ul>
@@ -102,6 +123,10 @@ ${presentazioni.map(p => `        <li><a href="${p.cartella}/">${p.titolo}</a>${
       <h3>Esercizi</h3>
       <ul>
 ${esercizi.map(e => `        <li><a href="${classe}/esercizi/${e.nome}.html">${e.titolo}</a>${e.livello ? ` <span class="livello" title="Difficoltà ${e.livello} su 3">${stelline(e.livello)}</span>` : ''}</li>`).join('\n')}
+      </ul>` : ''}${strumenti.length > 0 ? `
+      <h3>Laboratori</h3>
+      <ul>
+${strumenti.map(t => `        <li><a href="${t.cartella}/">${t.titolo ?? t.nome}</a>${t.descrizione ? `<span class="descrizione">${t.descrizione}</span>` : ''}</li>`).join('\n')}
       </ul>` : ''}${file.length > 0 ? `
       <h3>File</h3>
       <ul>
@@ -129,6 +154,7 @@ writeFileSync(join(dist, 'index.html'), `<!doctype html>
     a { color: var(--link); text-decoration: none; }
     a:hover { text-decoration: underline; }
     .livello { margin-left: 0.4rem; color: #d97706; font-size: 0.85rem; letter-spacing: 0.1em; }
+    .descrizione { display: block; font-size: 0.88rem; opacity: 0.7; line-height: 1.4; margin-bottom: 0.3rem; }
     a.pdf { margin-left: 0.5rem; padding: 0 0.4rem; border: 1px solid var(--bordo); border-radius: 4px; font-size: 0.8rem; }
   </style>
 </head>

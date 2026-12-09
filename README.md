@@ -37,8 +37,9 @@ vengono pubblicati così come sono e compaiono nell'indice sotto la classe, nell
 ## Strumenti
 
 Pagine HTML già pronte (simulatori, ecc.) in `cl<classe>/strumenti/<nome>/`, con dentro
-`index.html`: vengono pubblicate così come sono ma **non compaiono nell'indice**, si aprono
-con il link diretto, es. `https://emmeeffe.github.io/it_slides/cl4/strumenti/moto/`.
+`index.html`: vengono pubblicate così come sono e compaiono nell'indice sotto **Laboratori**,
+con il `<title>` della pagina, la `<meta name="description">` come descrizione e l'ordine
+dato da `<meta name="ordine" content="1">`.
 
 - `cl4/strumenti/moto/`: moto uniformemente accelerato. Lo studente scrive la classe `Moto` in
   5 step: variabili private, costruttore `Moto()` (fermo nell'origine, a = 1 m/s²),
