@@ -5,6 +5,9 @@
 // in dist/cl<N>/file/ e compaiono nell'indice sotto la classe.
 // Gli esercizi (cl<N>/esercizi/*.md, vedi scripts/esercizi.mjs) diventano pagine HTML in
 // dist/cl<N>/esercizi/. Con `npm run build -- --solo-esercizi` salta le slide (anteprima veloce).
+// Gli strumenti (cl<N>/strumenti/<nome>/, pagine HTML già pronte come il simulatore del moto)
+// vengono copiati così come sono in dist/cl<N>/strumenti/ ma non compaiono nell'indice:
+// si raggiungono con il link diretto, es. .../cl4/strumenti/moto/
 
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -83,6 +86,11 @@ for (const { classe, file } of classi) {
 
 for (const { classe, esercizi } of classi) {
   if (esercizi.length > 0) scriviEsercizi(esercizi, join(dist, classe, 'esercizi'))
+}
+
+for (const classe of sottocartelle(radice).filter(nome => /^cl\d+$/.test(nome))) {
+  const strumenti = join(radice, classe, 'strumenti')
+  if (existsSync(strumenti)) cpSync(strumenti, join(dist, classe, 'strumenti'), { recursive: true })
 }
 
 const sezioni = classi.map(({ classe, presentazioni, file, esercizi }) => `

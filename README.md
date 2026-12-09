@@ -34,6 +34,19 @@ cl4/
 Metti i file (es. codice di partenza) in `cl<classe>/file/`, es. `cl4/file/frazioni.cpp`:
 vengono pubblicati così come sono e compaiono nell'indice sotto la classe, nella sezione "File".
 
+## Strumenti
+
+Pagine HTML già pronte (simulatori, ecc.) in `cl<classe>/strumenti/<nome>/`, con dentro
+`index.html`: vengono pubblicate così come sono ma **non compaiono nell'indice**, si aprono
+con il link diretto, es. `https://emmeeffe.github.io/it_slides/cl4/strumenti/moto/`.
+
+- `cl4/strumenti/moto/`: simulatore del moto uniformemente accelerato. Lo studente scrive solo
+  la classe `Moto` (costruttore `Moto(x0, v0, a)`, `double posizione(double t)` e, se vuole,
+  `velocita(t)` e `accelerazione(t)`); la pagina la compila nel browser con clang
+  (WebAssembly, circa 60 MB scaricati da jsDelivr la prima volta e poi tenuti in cache),
+  aggiunge gli `#include` e il `main`, e disegna il moto e i grafici. Il codice nascosto, la
+  traduzione degli errori e la verifica sono in `programma.js`.
+
 ## Esercizi
 
 Ogni esercizio è un file Markdown in `cl<classe>/esercizi/`, es. `cl4/esercizi/01-somma-vettore.md`.
