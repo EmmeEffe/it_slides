@@ -3,8 +3,8 @@
 import { Compilatore } from './compilatore/compilatore.js'
 import { disegnaGrafico, disegnaPista } from './grafici.js'
 import {
-  CODICE_INIZIALE, DURATA, inputSimulazione, inputVerifica, leggiDiagnostica, leggiOutput,
-  scritto, sorgenteCompleto, spiegaErroreEsecuzione, verificaMetodo,
+  CODICE_INIZIALE, DURATA, SETTER, VALORI_COSTRUTTORE, casiVerifica, inputSimulazione, inputVerifica,
+  leggiDiagnostica, leggiOutput, scritto, sorgenteCompleto, spiegaErroreEsecuzione, verificaMetodo,
 } from './programma.js'
 
 const $ = id => document.getElementById(id)
@@ -14,7 +14,7 @@ const escape = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt
 // ---------------------------------------------------------------------------------------
 // Editor: CodeMirror se la CDN risponde, altrimenti una semplice textarea
 
-const CHIAVE = 'it_slides.cl4.moto.classe'
+const CHIAVE = 'it_slides.cl4.moto.classe.v2'
 const leggiSalvato = () => { try { return localStorage.getItem(CHIAVE) } catch { return null } }
 const salva = testo => { try { localStorage.setItem(CHIAVE, testo) } catch { /* niente */ } }
 
@@ -89,6 +89,7 @@ const stato = {
   inRiproduzione: false,
   occupato: false,        // compilazione o verifica in corso
   avvisiCompilazione: [], // avvisi dell'ultima compilazione, restano visibili
+  setter: null,           // { x0, v0, a }: quali setter ha scritto lo studente
 }
 
 const editor = creaEditor($('editor'), leggiSalvato() ?? CODICE_INIZIALE, testo => {
@@ -207,25 +208,51 @@ async function simula() {
       simulazioneDaRifare = false
       const r = await compilatore.esegui(inputSimulazione(valoriCursori()))
       const problema = spiegaErroreEsecuzione(r)
-      const { casi, altro } = leggiOutput(r.output)
+      const { casi, altro, setter } = leggiOutput(r.output)
       const voci = [...stato.avvisiCompilazione]
+      if (setter) aggiornaCursori(setter)
+      stato.ultimoErrore = problema
       if (problema) {
         voci.push({ tipo: 'errore', etichetta: 'Errore durante l\'esecuzione:', testo: problema })
         stato.dati = null
         stato.messaggioPista = 'Il programma si è fermato con un errore: leggi il messaggio a sinistra.'
+      } else if (!casi[0] || casi[0][0].x === null) {
+        stato.dati = null
+        stato.messaggioPista = 'Step 3: scrivi il metodo double posizione(double t) per vedere l\'oggetto muoversi.'
       } else {
-        stato.dati = casi[0] ?? null
-        const codice = stato.codiceCompilato
-        for (const [metodo, campo] of [['velocita', 'v'], ['accelerazione', 'a']]) {
-          if (stato.dati?.[0]?.[campo] === null && scritto(codice, metodo))
-            voci.push({ tipo: 'avviso', etichetta: 'Attenzione:', testo: `Hai scritto ${metodo}, ma la pagina non riesce a usarlo: deve essere public, ricevere un double (l'istante t) e restituire un double.` })
-        }
+        stato.dati = casi[0]
       }
+      if (!problema) voci.push(...metodiNonUsabili(casi[0]?.[0], setter))
       mostraMessaggi(voci, altro)
       ridisegna()
     } while (simulazioneDaRifare)
   })()
   try { await simulazioneInCorso } finally { simulazioneInCorso = null }
+}
+
+// metodi scritti nel codice che la pagina però non riesce a chiamare (es. private o con un
+// parametro sbagliato)
+function metodiNonUsabili(riga, setter) {
+  const codice = stato.codiceCompilato
+  const voci = []
+  const avviso = testo => voci.push({ tipo: 'avviso', etichetta: 'Attenzione:', testo })
+  for (const [metodo, campo] of [['posizione', 'x'], ['velocita', 'v'], ['accelerazione', 'a']]) {
+    if (riga && riga[campo] === null && scritto(codice, metodo))
+      avviso(`Hai scritto ${metodo}, ma la pagina non riesce a usarlo: deve essere public, ricevere un double (l'istante t) e restituire un double.`)
+  }
+  for (const [chiave, nome] of Object.entries(SETTER)) {
+    if (setter && !setter[chiave] && scritto(codice, nome))
+      avviso(`Hai scritto ${nome}, ma la pagina non riesce a usarlo: deve essere public e ricevere un double.`)
+  }
+  return voci
+}
+
+// il prossimo step da fare, per quello che la pagina riesce a capire
+function prossimoStep(riga, setter) {
+  if (!riga || riga.x === null) return 'Ora scrivi posizione(t) (step 3).'
+  if (!setter || !setter.x0 || !setter.v0 || !setter.a) return 'Ora scrivi i setter (step 4): con quelli si attivano gli slider.'
+  if (riga.v === null || riga.a === null) return 'Ora scrivi velocita(t) e accelerazione(t) (step 5).'
+  return 'Hai scritto tutti i metodi: cambia le condizioni iniziali con gli slider e premi ✓ Verifica.'
 }
 
 async function avvia() {
@@ -245,9 +272,9 @@ async function avvia() {
     }
     stato.avvisiCompilazione = voci.filter(v => v.tipo === 'avviso')
     await simula()
-    scriviStato(stato.dati
-      ? 'Simulazione in corso. Prova a cambiare le condizioni iniziali con gli slider.'
-      : 'La simulazione non è partita: leggi il messaggio qui sotto.')
+    scriviStato(stato.ultimoErrore
+      ? 'La simulazione non è partita: leggi il messaggio qui sotto.'
+      : `Il codice compila. ${prossimoStep(stato.dati?.[0] ?? null, stato.setter)}`)
     stato.t = 0
     if (stato.dati) avviaAnimazione()
     return true
@@ -264,7 +291,13 @@ async function avvia() {
 // ---------------------------------------------------------------------------------------
 // Verifica
 
-const NOMI = { posizione: 'posizione(t)', velocita: 'velocita(t)', accelerazione: 'accelerazione(t)' }
+const SIMBOLI = { ok: '✓', errore: '✗', assente: '–', incerto: '?' }
+
+function voceVerifica(esito, titolo, testo, messaggi = []) {
+  const classe = { ok: 'ok', errore: 'errore', assente: '', incerto: 'avviso' }[esito]
+  return `<div class="voce ${classe}"><span class="etichetta">${SIMBOLI[esito]} ${escape(titolo)}</span> ${escape(testo)}
+    ${messaggi.length > 0 ? `<ul>${messaggi.map(m => `<li>${escape(m)}</li>`).join('')}</ul>` : ''}</div>`
+}
 
 async function verifica() {
   if (stato.occupato) return
@@ -275,34 +308,66 @@ async function verifica() {
   aggiornaPulsanti()
   scriviStato('Verifico…')
   try {
-    const r = await compilatore.esegui(inputVerifica())
+    const casi = casiVerifica(stato.setter)
+    const r = await compilatore.esegui(inputVerifica(casi))
     const problema = spiegaErroreEsecuzione(r)
     if (problema) {
-      $('risultati-verifica').innerHTML = `<h2>Verifica</h2><div class="voce errore"><span class="etichetta">Errore:</span> ${escape(problema)}</div>`
+      $('risultati-verifica').innerHTML = `<h2>Verifica</h2>${voceVerifica('errore', 'Errore:', problema)}`
       return
     }
-    const { casi } = leggiOutput(r.output)
-    const risultati = Object.keys(NOMI).map(m => ({ metodo: m, ...verificaMetodo(m, casi) }))
-    const html = risultati.map(({ metodo, stato: s, messaggi }) => {
-      if (s === 'ok') return `<div class="voce ok"><span class="etichetta">✓ ${NOMI[metodo]}</span> è corretto.</div>`
-      if (s === 'assente') {
-        const testo = scritto(stato.codiceCompilato, metodo)
-          ? 'c\'è nel codice, ma la pagina non riesce a usarlo: deve essere public, ricevere un double e restituire un double.'
-          : 'non l\'hai scritto (è facoltativo).'
-        return `<div class="voce"><span class="etichetta">– ${NOMI[metodo]}</span> ${testo}</div>`
-      }
-      return `<div class="voce errore"><span class="etichetta">✗ ${NOMI[metodo]}</span> non è corretto.
-        <ul>${messaggi.map(m => `<li>${escape(m)}</li>`).join('')}</ul></div>`
-    })
-    const tuttiGiusti = risultati.every(r => r.stato === 'ok')
-    const nessunErrore = risultati.every(r => r.stato !== 'sbagliato')
-    const conclusione = tuttiGiusti
-      ? 'Perfetto: tutti e tre i metodi sono corretti!'
-      : nessunErrore
-        ? 'Tutto quello che hai scritto è corretto. Se vuoi, prova ad aggiungere i metodi facoltativi.'
-        : 'Correggi il codice e premi di nuovo ✓ Verifica.'
-    $('risultati-verifica').innerHTML = `<h2>Verifica</h2>${html.join('')}<div>${conclusione}</div>`
-    scriviStato(nessunErrore ? 'Verifica superata.' : 'La verifica ha trovato degli errori.')
+    const { casi: output, setter } = leggiOutput(r.output)
+    const codice = stato.codiceCompilato
+    const pos = verificaMetodo('posizione', casi, output)
+    const vel = verificaMetodo('velocita', casi, output)
+    const acc = verificaMetodo('accelerazione', casi, output)
+    const voci = []
+    const esiti = []
+    const aggiungi = (esito, ...resto) => { esiti.push(esito); voci.push(voceVerifica(esito, ...resto)) }
+    const nonUsabile = () => `c'è nel codice, ma la pagina non riesce a usarlo: deve essere public e avere il tipo giusto.`
+
+    // step 2: il costruttore si controlla attraverso posizione(t). Senza setter c'è solo il
+    // caso con i valori del costruttore, e non si può capire se l'errore è lì o in posizione
+    const soloCostruttore = casi.length === 1
+    if (pos.stato === 'assente') aggiungi('incerto', 'Step 2 · costruttore', 'per controllarlo scrivi prima posizione(t).')
+    else if (pos.colpa === 'costruttore') aggiungi('errore', 'Step 2 · costruttore', 'i valori iniziali non sono giusti.', pos.messaggi)
+    else if (pos.stato === 'ok' || pos.colpa === 'setter') aggiungi('ok', 'Step 2 · costruttore', 'l\'oggetto parte da fermo nell\'origine con a = 1 m/s².')
+    else if (soloCostruttore) aggiungi('errore', 'Step 2 e 3 · costruttore e posizione(t)', 'qualcosa non torna, ma l\'errore può essere nel costruttore o in posizione(t): ricontrolla entrambi. Quando avrai scritto i setter (step 4) la verifica saprà dirti dov\'è.', pos.messaggi)
+    else aggiungi('incerto', 'Step 2 · costruttore', 'da ricontrollare dopo aver corretto posizione(t).')
+
+    // step 3
+    if (pos.stato === 'assente') aggiungi('assente', 'Step 3 · posizione(t)', scritto(codice, 'posizione') ? nonUsabile() : 'non l\'hai ancora scritto.')
+    else if (pos.stato === 'ok' || pos.colpa) aggiungi('ok', 'Step 3 · posizione(t)', 'è corretto.')
+    else if (!soloCostruttore) aggiungi('errore', 'Step 3 · posizione(t)', 'non è corretto.', pos.messaggi)
+
+    // step 4
+    const presenti = Object.entries(SETTER).filter(([k]) => setter?.[k]).map(([, n]) => n)
+    const mancanti = Object.entries(SETTER).filter(([k]) => !setter?.[k]).map(([, n]) => n)
+    const colpaSetter = [pos, vel, acc].find(m => m.colpa === 'setter')
+    const posGiusta = pos.stato === 'ok' || pos.colpa === 'costruttore'
+    if (presenti.length === 0) aggiungi('assente', 'Step 4 · setter', 'non li hai ancora scritti: gli slider restano bloccati.')
+    else if (colpaSetter) aggiungi('errore', 'Step 4 · setter', 'qualcosa non va.', colpaSetter.messaggi)
+    else if (posGiusta && mancanti.length === 0) aggiungi('ok', 'Step 4 · setter', 'funzionano tutti e tre.')
+    else if (posGiusta) aggiungi('assente', 'Step 4 · setter', `quelli che hai scritto funzionano; mancano ${mancanti.join(' e ')}.`)
+    else aggiungi('incerto', 'Step 4 · setter', 'da controllare dopo aver corretto gli step precedenti.')
+
+    // step 5
+    for (const [nome, ris] of [['velocita', vel], ['accelerazione', acc]]) {
+      const titolo = `Step 5 · ${nome}(t)`
+      if (ris.stato === 'assente') aggiungi('assente', titolo, scritto(codice, nome) ? nonUsabile() : 'non l\'hai ancora scritto.')
+      else if (ris.stato === 'ok' || ris.colpa) aggiungi('ok', titolo, 'è corretto.')
+      else aggiungi('errore', titolo, 'non è corretto.', ris.messaggi)
+    }
+
+    const errori = esiti.includes('errore')
+    const conclusione = esiti.every(e => e === 'ok')
+      ? 'Perfetto: tutti gli step sono completi e corretti!'
+      : errori
+        ? 'Correggi il codice e premi di nuovo ✓ Verifica.'
+        : 'Quello che hai scritto finora è corretto: continua con lo step successivo.'
+    $('risultati-verifica').innerHTML = `<h2>Verifica</h2>${voci.join('')}<div>${conclusione}</div>`
+    scriviStato(errori
+      ? 'La verifica ha trovato degli errori.'
+      : esiti.every(e => e === 'ok') ? 'Verifica superata.' : 'Finora è tutto corretto.')
   } finally {
     stato.occupato = false
     aggiornaPulsanti()
@@ -326,7 +391,7 @@ function messaggioGrafico(g) {
   if (!g.metodo) return ''
   if (stato.codiceCompilato && scritto(stato.codiceCompilato, g.metodo))
     return `Hai scritto ${g.metodo}, ma la pagina non riesce a usarlo: controlla che sia public e che sia double ${g.metodo}(double t).`
-  return `Scrivi il metodo double ${g.metodo}(double t) per vedere questo grafico.`
+  return `Step 5: scrivi il metodo double ${g.metodo}(double t) per vedere questo grafico.`
 }
 
 function ridisegna() {
@@ -392,14 +457,44 @@ $('tempo').addEventListener('input', () => {
 })
 
 const UNITA = { x0: 'm', v0: 'm/s', a: 'm/s²' }
+const mostraValore = id => { $(`val-${id}`).textContent = `${it(Number($(id).value), 1)} ${UNITA[id]}` }
+
+// gli slider funzionano solo per i setter che lo studente ha scritto (step 4)
+function aggiornaCursori(setter) {
+  stato.setter = setter
+  for (const id of ['x0', 'v0', 'a']) {
+    const attivo = Boolean(setter?.[id])
+    const cursore = $(id)
+    const contenitore = cursore.closest('.cursore')
+    if (!attivo && !cursore.disabled) {
+      cursore.value = VALORI_COSTRUTTORE[id]
+      mostraValore(id)
+    }
+    cursore.disabled = !attivo
+    contenitore.classList.toggle('inattivo', !attivo)
+    contenitore.dataset.suggerimento = setter
+      ? `Scrivi prima i setter: manca ${SETTER[id]} (step 4).`
+      : 'Scrivi prima i setter (step 4), poi premi ▶ Avvia simulazione.'
+  }
+  const tutti = setter && setter.x0 && setter.v0 && setter.a
+  $('nota-cursori').textContent = tutti ? '' : 'Gli slider si attivano quando scrivi i setter (step 4).'
+}
+
 for (const id of ['x0', 'v0', 'a']) {
-  const aggiornaValore = () => { $(`val-${id}`).textContent = `${it(Number($(id).value), 1)} ${UNITA[id]}` }
-  aggiornaValore()
+  mostraValore(id)
   $(id).addEventListener('input', () => {
-    aggiornaValore()
+    mostraValore(id)
     if (stato.compilato) simula()
   })
+  // sul telefono il suggerimento compare toccando lo slider bloccato
+  $(id).closest('.cursore').addEventListener('click', e => {
+    const c = e.currentTarget
+    if (!c.classList.contains('inattivo')) return
+    c.classList.add('mostra')
+    setTimeout(() => c.classList.remove('mostra'), 2500)
+  })
 }
+aggiornaCursori(null)
 
 for (const g of GRAFICI) {
   const canvas = $(`grafico-${g.campo}`)

@@ -41,9 +41,11 @@ Pagine HTML già pronte (simulatori, ecc.) in `cl<classe>/strumenti/<nome>/`, co
 con il link diretto, es. `https://emmeeffe.github.io/it_slides/cl4/strumenti/moto/`.
 
 - `cl4/strumenti/moto/`: simulatore del moto uniformemente accelerato. Lo studente scrive solo
-  la classe `Moto` (costruttore `Moto(x0, v0, a)`, `double posizione(double t)` e, se vuole,
-  `velocita(t)` e `accelerazione(t)`); la pagina la compila nel browser con clang
-  (WebAssembly, circa 60 MB scaricati da jsDelivr la prima volta e poi tenuti in cache),
+  la classe `Moto` seguendo 5 step: variabili private, costruttore `Moto()` (fermo nell'origine,
+  a = 1 m/s²), `double posizione(double t)`, i setter `setPosizioneIniziale`,
+  `setVelocitaIniziale` e `setAccelerazione` (attivano gli slider), `velocita(t)` e
+  `accelerazione(t)` (attivano i loro grafici). La pagina compila la classe nel browser con
+  clang (WebAssembly, circa 60 MB scaricati da jsDelivr la prima volta e poi tenuti in cache),
   aggiunge gli `#include` e il `main`, e disegna il moto e i grafici. Il codice nascosto, la
   traduzione degli errori e la verifica sono in `programma.js`.
 

@@ -85,10 +85,11 @@
     }
     textarea.editor-semplice { width: 100%; min-height: 22rem; border: 0; padding: 0.6rem 0.8rem; resize: vertical; font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--carta); color: var(--testo); border-radius: 0 0 8px 8px; tab-size: 4; }
 
-    /* requisiti */
-    details.requisiti { padding: 0.5rem 0.8rem; font-size: 0.95rem; }
-    details.requisiti summary { cursor: pointer; font-weight: 600; }
-    details.requisiti ul { margin: 0.4rem 0 0.2rem; padding-left: 1.2rem; }
+    /* istruzioni */
+    .istruzioni ol { margin: 0.6rem 0 0; padding: 0 0.9rem 0 2.3rem; font-size: 0.95rem; }
+    .istruzioni li { margin-bottom: 0.35rem; padding-left: 0.2rem; }
+    .istruzioni li::marker { font-weight: 700; color: var(--primario); }
+    .istruzioni p { margin: 0.4rem 0.9rem 0.7rem; font-size: 0.9rem; color: var(--tenue); }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; background: var(--griglia); padding: 0.05em 0.3em; border-radius: 4px; }
 
     /* messaggi del compilatore e verifica */
@@ -115,6 +116,16 @@
     .cursori .valore { display: flex; justify-content: space-between; }
     .cursori .valore output { font-variant-numeric: tabular-nums; font-weight: 600; }
     input[type=range] { width: 100%; accent-color: var(--primario); }
+    .cursore { position: relative; }
+    .cursore.inattivo { color: var(--tenue); }
+    .cursore.inattivo input { filter: grayscale(1); opacity: 0.5; }
+    /* suggerimento sopra lo slider bloccato (mouse) o dopo un tocco (telefono) */
+    .cursore.inattivo::after {
+      content: attr(data-suggerimento); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+      width: max-content; max-width: 15rem; padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.85rem; line-height: 1.35;
+      background: var(--testo); color: var(--carta); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 2;
+    }
+    .cursore.inattivo:hover::after, .cursore.inattivo.mostra::after { opacity: 1; }
     canvas { display: block; width: 100%; }
     canvas.pista { height: 150px; }
     canvas.grafico { height: 175px; cursor: crosshair; touch-action: none; }
@@ -122,6 +133,7 @@
     .riproduzione output { font-variant-numeric: tabular-nums; min-width: 4.5rem; text-align: right; font-size: 0.92rem; }
     .grafici { padding: 0.6rem 0.6rem 0.3rem; display: flex; flex-direction: column; gap: 0.6rem; }
     .nota { color: var(--tenue); font-size: 0.85rem; padding: 0 0.9rem 0.6rem; margin: 0; }
+    .nota:empty { display: none; }
   </style>
   <script type="module" src="moto.js"></script>
 </head>
@@ -129,7 +141,7 @@
   <main>
     <a class="torna" href="../../../index.html">← Tutte le presentazioni e gli esercizi</a>
     <h1>Simulatore: moto uniformemente accelerato</h1>
-    <p class="sottotitolo">Completa la classe <code>Moto</code> in C++, poi premi <strong>▶ Avvia simulazione</strong> e guarda come si muove l'oggetto.</p>
+    <p class="sottotitolo">Costruisci la classe <code>Moto</code> in C++ seguendo gli step, poi premi <strong>▶ Avvia simulazione</strong> e guarda come si muove l'oggetto.</p>
 
     <section class="pannello formule" aria-label="Formule del moto uniformemente accelerato">
       <div class="formula"><span class="nome">Posizione</span><span class="eq"><var>x</var>(<var>t</var>) = <var>x</var><sub>0</sub> + <var>v</var><sub>0</sub>·<var>t</var> + <span class="frazione"><span>1</span><span>2</span></span>·<var>a</var>·<var>t</var><sup>2</sup></span></div>
@@ -140,20 +152,23 @@
 
     <div class="layout">
       <section class="colonna">
+        <div class="pannello istruzioni">
+          <div class="intestazione"><span>Istruzioni</span></div>
+          <ol>
+            <li><strong>Le variabili.</strong> Decidi quali variabili servono per descrivere il moto (guarda le formule) e dichiarale nella parte <code>private</code>.</li>
+            <li><strong>Il costruttore.</strong> Scrivi il costruttore <code>Moto()</code>, senza parametri: l'oggetto parte <strong>da fermo nell'origine</strong> con un'<strong>accelerazione di 1 m/s²</strong>.</li>
+            <li><strong>La posizione.</strong> Scrivi <code>double posizione(double t)</code>, che restituisce la posizione all'istante <code>t</code>. Ora l'oggetto si muove!</li>
+            <li><strong>I setter.</strong> Scrivi <code>setPosizioneIniziale</code>, <code>setVelocitaIniziale</code> e <code>setAccelerazione</code>: ognuno riceve un <code>double</code> e non restituisce niente. Quando ci sono, si attivano gli slider.</li>
+            <li><strong>Velocità e accelerazione.</strong> Scrivi <code>double velocita(double t)</code> e <code>double accelerazione(double t)</code>: compaiono i loro grafici.</li>
+          </ol>
+          <p>Dopo ogni step premi <strong>▶ Avvia simulazione</strong> per provare il codice. Alla fine premi <strong>✓ Verifica</strong>. Il <code>main</code> e gli <code>#include</code> non servono: li aggiunge la pagina.</p>
+        </div>
+
         <div class="pannello">
           <div class="intestazione">
             <span>La tua classe</span>
             <button type="button" class="piccolo" id="ripristina" title="Cancella il codice e riparti dalla classe vuota">Ricomincia da capo</button>
           </div>
-          <details class="requisiti">
-            <summary>Cosa deve contenere la classe</summary>
-            <ul>
-              <li>Un <strong>costruttore</strong> <code>Moto(x0, v0, a)</code> che riceve posizione iniziale (m), velocità iniziale (m/s) e accelerazione (m/s²).</li>
-              <li>Il metodo <code>double posizione(double t)</code>, che restituisce la posizione all'istante <code>t</code> (in secondi).</li>
-              <li>Facoltativi: <code>double velocita(double t)</code> e <code>double accelerazione(double t)</code>. Se li scrivi compaiono i loro grafici.</li>
-            </ul>
-            Il <code>main</code> non serve: lo aggiunge la pagina, insieme agli <code>#include</code>.
-          </details>
           <div id="editor"></div>
         </div>
 
@@ -172,19 +187,20 @@
         <div class="pannello">
           <div class="intestazione"><span>Condizioni iniziali</span></div>
           <div class="cursori">
-            <label>
+            <label class="cursore">
               <span class="valore">Posizione iniziale x₀ <output id="val-x0"></output></span>
-              <input type="range" id="x0" min="-50" max="50" step="1" value="-20">
+              <input type="range" id="x0" min="-50" max="50" step="1" value="0">
             </label>
-            <label>
+            <label class="cursore">
               <span class="valore">Velocità iniziale v₀ <output id="val-v0"></output></span>
-              <input type="range" id="v0" min="-20" max="20" step="0.5" value="2">
+              <input type="range" id="v0" min="-20" max="20" step="0.5" value="0">
             </label>
-            <label>
+            <label class="cursore">
               <span class="valore">Accelerazione a <output id="val-a"></output></span>
               <input type="range" id="a" min="-5" max="5" step="0.1" value="1">
             </label>
           </div>
+          <p class="nota" id="nota-cursori"></p>
         </div>
 
         <div class="pannello">
