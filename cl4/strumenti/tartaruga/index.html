@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La tartaruga</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <link rel="stylesheet" href="../comune/stile.css">
+  <style>
+    .metodi { padding: 0.7rem 1rem 0.8rem; margin-bottom: 1.2rem; }
+    .metodi summary { cursor: pointer; list-style: none; }
+    .metodi summary::-webkit-details-marker { display: none; }
+    .metodi summary h2 { display: inline; }
+    .metodi summary::after { content: " ▾"; color: var(--tenue); }
+    .metodi[open] summary { margin-bottom: 0.5rem; }
+    .metodi h2 { font-size: 1rem; margin: 0; }
+    .metodi .griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.35rem 1.5rem; font-size: 0.92rem; }
+    .metodi .griglia div { display: flex; flex-direction: column; }
+    .metodi .griglia code { background: none; padding: 0; font-weight: 600; white-space: pre-wrap; }
+    .metodi .griglia span { color: var(--tenue); font-size: 0.85rem; }
+    .metodi p { margin: 0.6rem 0 0; font-size: 0.9rem; color: var(--tenue); }
+    .colori { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; vertical-align: middle; }
+    .colori span { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.82rem; color: var(--testo); }
+    .colori i { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 1px solid var(--bordo); display: inline-block; }
+    .sfida { padding: 0.6rem 0.9rem 0.8rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .sfida select { font: inherit; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid var(--bordo); background: var(--carta); color: var(--testo); }
+    .sfida p { margin: 0; font-size: 0.95rem; }
+    .sfida label { font-size: 0.9rem; color: var(--tenue); display: flex; align-items: center; gap: 0.4rem; }
+    canvas.foglio { aspect-ratio: 1; height: auto; border-radius: 0 0 8px 8px; }
+    .comandi-foglio { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.9rem; border-top: 1px solid var(--bordo); }
+    .comandi-foglio select { font: inherit; font-size: 0.9rem; padding: 0.2rem 0.4rem; border-radius: 6px; border: 1px solid var(--bordo); background: var(--carta); color: var(--testo); }
+    .lettura { font-size: 0.88rem; color: var(--tenue); font-variant-numeric: tabular-nums; margin-left: auto; }
+    .legenda-controllo { font-size: 0.85rem; color: var(--tenue); }
+    .legenda-controllo i { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 50%; margin: 0 0.25rem 0 0.6rem; vertical-align: -0.05em; }
+  </style>
+  <script type="module" src="tartaruga.js"></script>
+</head>
+<body>
+  <main>
+    <a class="torna" href="../../../index.html">← Tutte le presentazioni e gli esercizi</a>
+    <h1>La tartaruga</h1>
+    <p class="sottotitolo">La classe <code>Tartaruga</code> è già pronta: tu scrivi il <code>main</code>, crei una tartaruga e le dai i comandi. Lei si muove sul foglio e, se la penna è giù, disegna.</p>
+
+    <details class="pannello metodi" open>
+      <summary><h2>I metodi della tartaruga</h2></summary>
+      <div class="griglia">
+        <div><code>Tartaruga t;</code><span>crea una tartaruga in (0, 0), rivolta verso destra</span></div>
+        <div><code>Tartaruga t(x, y);</code><span>crea una tartaruga nel punto (x, y)</span></div>
+        <div><code>t.avanti(passi)</code><span>va avanti nella direzione in cui guarda</span></div>
+        <div><code>t.indietro(passi)</code><span>torna indietro, senza girarsi</span></div>
+        <div><code>t.sinistra(gradi)</code><span>gira a sinistra (in senso antiorario)</span></div>
+        <div><code>t.destra(gradi)</code><span>gira a destra (in senso orario)</span></div>
+        <div><code>t.pennaSu()</code><span>alza la penna: da ora si muove senza disegnare</span></div>
+        <div><code>t.pennaGiu()</code><span>abbassa la penna: da ora disegna</span></div>
+        <div><code>t.vaiA(x, y)</code><span>va dritta al punto (x, y), senza girarsi</span></div>
+        <div><code>t.direzione(gradi)</code><span>si gira verso una direzione: 0 = destra, 90 = su, 180 = sinistra, 270 = giù</span></div>
+        <div><code>t.cerchio(raggio)</code><span>disegna un cerchio con il centro dove si trova lei (lei non si sposta)</span></div>
+        <div><code>t.colore("rosso")</code><span>cambia il colore della penna (vedi sotto), oppure <code>t.colore(r, g, b)</code> con numeri da 0 a 255</span></div>
+        <div><code>t.spessore(s)</code><span>cambia lo spessore della linea (all'inizio è 2)</span></div>
+        <div><code>t.getX()  t.getY()  t.getDirezione()</code><span>dove si trova e dove guarda (restituiscono un double)</span></div>
+      </div>
+      <p>Colori: <span class="colori" id="colori"></span></p>
+      <p>Il foglio va da −300 a 300 in orizzontale e in verticale; la tartaruga verde è piena quando la penna è giù e vuota quando è su.</p>
+    </details>
+
+    <div class="layout">
+      <section class="colonna">
+        <div class="pannello">
+          <div class="intestazione"><span>Sfida</span></div>
+          <div class="sfida">
+            <select id="sfida" aria-label="Scegli la sfida"></select>
+            <p id="testo-sfida"></p>
+            <label id="riga-sagoma"><input type="checkbox" id="mostra-sagoma" checked> Mostra la sagoma da ricalcare</label>
+          </div>
+        </div>
+
+        <div class="pannello">
+          <div class="intestazione">
+            <span>Il tuo main</span>
+            <button type="button" class="piccolo" id="ripristina" title="Cancella il codice di questa sfida e riparti da capo">Ricomincia da capo</button>
+          </div>
+          <div id="editor"></div>
+        </div>
+
+        <div class="comandi">
+          <button type="button" class="primario" id="avvia">▶ Disegna</button>
+          <button type="button" id="verifica">✓ Controlla la sfida</button>
+          <span class="stato" id="stato" role="status"></span>
+        </div>
+        <div class="avanzamento" id="avanzamento" hidden><div></div></div>
+
+        <div class="pannello verifica" id="risultati-verifica" aria-live="polite"></div>
+        <div class="pannello messaggi" id="messaggi" aria-live="polite"></div>
+      </section>
+
+      <section class="colonna">
+        <div class="pannello">
+          <div class="intestazione"><span>Il foglio</span><span class="legenda-controllo" id="legenda-controllo" hidden><i style="background:#dc2626"></i>manca<i style="background:#ea580c"></i>in più</span></div>
+          <canvas class="foglio" id="foglio" aria-label="Il foglio su cui disegna la tartaruga"></canvas>
+          <div class="comandi-foglio">
+            <button type="button" class="piccolo" id="dall-inizio" title="Rivedi il disegno dall'inizio">⏮</button>
+            <button type="button" class="piccolo" id="play" title="Avvia o ferma l'animazione">▶</button>
+            <button type="button" class="piccolo" id="alla-fine" title="Mostra subito il disegno finito">⏭</button>
+            <label>Velocità <select id="velocita"></select></label>
+            <span class="lettura" id="lettura"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

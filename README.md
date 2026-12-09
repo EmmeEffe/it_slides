@@ -50,6 +50,12 @@ con il link diretto, es. `https://emmeeffe.github.io/it_slides/cl4/strumenti/mot
   `setVelocitaIniziale` e `setAngolo` (in gradi), `Punto velocita(double t)`. Extra:
   `double gittata()`, mostrata in un display (grigio finché il metodo non c'è) e con una
   bandierina sulla traiettoria. La simulazione si ferma quando l'oggetto tocca terra.
+- `cl4/strumenti/tartaruga/`: turtle graphics al contrario: la classe `Tartaruga` è già pronta
+  (nascosta) e lo studente scrive il `main`. Metodi: `avanti`, `indietro`, `sinistra`, `destra`,
+  `pennaSu`, `pennaGiu`, `vaiA`, `direzione`, `cerchio`, `colore`, `spessore`, `getX`, `getY`,
+  `getDirezione`. Il disegno è animato (velocità regolabile) e ci sono 11 sfide con la sagoma
+  da ricalcare e il controllo automatico (in `sfide.js`). Se la tartaruga viene passata per
+  valore a una funzione, la pagina lo segnala.
 - `cl4/strumenti/comune/`: parti condivise. Il compilatore clang in WebAssembly (circa 60 MB
   scaricati da jsDelivr la prima volta, poi in cache), la logica della pagina
   (`simulatore.js`), editor, grafici, stile e traduzione degli errori (`cpp.js`). Ogni

@@ -52,6 +52,9 @@ const traduzioni = classe => [
   [/^duplicate member '(\w+)'/, n => `"${n}" è dichiarato due volte nella classe.`],
   [/^'(\w+)' is a private member of/, n => `"${n}" è private: da fuori dalla classe non si può usare.`],
   [/^return type of out-of-line definition|^out-of-line definition/, () => 'La definizione del metodo fuori dalla classe non corrisponde alla dichiarazione.'],
+  [/^too few arguments to function call/, () => 'Mancano dei valori tra le parentesi: la funzione ne vuole di più.'],
+  [/^too many arguments to function call/, () => 'Ci sono troppi valori tra le parentesi: la funzione ne vuole di meno.'],
+  [/^all paths through this function will call itself/, () => 'La funzione chiama sempre se stessa e non si ferma mai: manca il caso base, cioè un if che la fa finire.'],
   [/^no matching constructor for initialization of/, () => 'Nessun costruttore accetta questi valori.'],
   [/^declared private here/, () => 'Qui è dichiarato private.'],
   [/^previous definition is here/, () => 'Qui c\'è la prima definizione.'],
@@ -113,6 +116,10 @@ export function leggiDiagnostica(testo, { classe, problemi = [], requisiti, trad
     }
   }
 
+  // il linker non trova il main (succede solo dove il main lo scrive lo studente)
+  if (/undefined symbol: (main|__main_argc_argv|__original_main)\b/.test(testo))
+    errori.push({ riga: null, testo: 'Manca la funzione main: scrivi int main() { … } con dentro il tuo programma.', originale: null, nota: false })
+
   // il compilatore ha fallito senza messaggi riconoscibili (es. errore del linker)
   if (errori.length === 0 && voci.length === 0 && testo.trim() !== '')
     errori.push({ riga: null, testo: 'La compilazione non è riuscita.', originale: testo.trim(), nota: false })
@@ -124,6 +131,10 @@ export function leggiDiagnostica(testo, { classe, problemi = [], requisiti, trad
 export function spiegaErroreEsecuzione(r) {
   if (r.scaduto)
     return 'Il programma non termina: dopo 3 secondi l\'ho fermato. Controlla che nella classe non ci sia un ciclo infinito.'
+  if (/output troppo lungo/.test(r.errore ?? ''))
+    return 'Il programma ha dato troppi comandi e l\'ho fermato: forse c\'è un ciclo o una ricorsione che non finisce.'
+  if (/call stack|stack overflow|out of bounds/i.test(r.errore ?? ''))
+    return 'Il programma si è fermato: forse una funzione ricorsiva chiama se stessa troppe volte (manca il caso base?).'
   if (/unreachable/.test(r.errore ?? ''))
     return 'Il programma si è fermato con un errore. Succede spesso quando un metodo che deve restituire un valore arriva alla fine senza un return.'
   if (r.errore)

@@ -22,12 +22,12 @@
 //   dopoSimulazione(stato)  facoltativo: aggiorna altre parti della pagina (es. un display)
 
 import { Compilatore } from './compilatore/compilatore.js'
-import { leggiDiagnostica, scritto, spiegaErroreEsecuzione } from './cpp.js'
+import { scritto, spiegaErroreEsecuzione } from './cpp.js'
 import { creaEditor, memoria } from './editor.js'
 import { disegnaGrafico, it } from './grafici.js'
+import { compilaConDiagnostica, escape, htmlMessaggi, preparaCompilatore, statoNonCompila } from './pagina.js'
 
 const $ = id => document.getElementById(id)
-const escape = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
 export function avviaSimulatore(cfg) {
   const stato = {
@@ -56,46 +56,17 @@ export function avviaSimulatore(cfg) {
   // -------------------------------------------------------------------------------------
   // Preparazione del compilatore (la prima volta scarica circa 60 MB)
 
-  const barra = $('avanzamento')
-  const MB = n => it(n / 1e6, 0)
-  let compilatorePronto = false
   const scriviStato = testo => { $('stato').textContent = testo }
-
-  const preparazione = compilatore.prepara(({ arrivati, totale }) => {
-    barra.hidden = false
-    barra.firstElementChild.style.width = `${Math.min(100, arrivati / totale * 100)}%`
-    if (!stato.occupato) scriviStato(`Preparo il compilatore C++: ${MB(arrivati)} di ${MB(totale)} MB (solo la prima volta)…`)
-  }).then(() => {
-    compilatorePronto = true
-    barra.hidden = true
-    if (!stato.occupato) scriviStato('Compilatore pronto.')
-  }, errore => {
-    barra.hidden = true
-    scriviStato('')
-    mostraMessaggi([{ tipo: 'errore', etichetta: 'Il compilatore non è disponibile', testo: errore.message }])
-    throw errore
+  const preparazione = preparaCompilatore(compilatore, {
+    barra: $('avanzamento'), scriviStato, occupato: () => stato.occupato,
+    suErrore: e => mostraMessaggi([{ tipo: 'errore', etichetta: 'Il compilatore non è disponibile', testo: e.message }]),
   })
-  preparazione.catch(() => {})
 
   // -------------------------------------------------------------------------------------
   // Messaggi
 
   function mostraMessaggi(voci, output = []) {
-    const html = voci.map(v => `
-      <div class="voce ${v.tipo}">
-        ${v.riga ? `<button type="button" class="riga" data-riga="${v.riga}">riga ${v.riga}</button>` : ''}<span class="etichetta">${escape(v.etichetta)}</span>
-        ${escape(v.testo)}
-        ${v.originale ? `<small>${escape(v.originale)}</small>` : ''}
-      </div>`)
-    if (output.length > 0) {
-      const mostrate = output.slice(0, 60)
-      html.push(`
-      <div class="voce">
-        <span class="etichetta">Il tuo codice ha stampato:</span>
-        <pre class="output">${escape(mostrate.join('\n'))}${output.length > mostrate.length ? `\n… (altre ${output.length - mostrate.length} righe)` : ''}</pre>
-      </div>`)
-    }
-    $('messaggi').innerHTML = html.join('')
+    $('messaggi').innerHTML = htmlMessaggi(voci, output)
   }
 
   $('messaggi').addEventListener('click', e => {
@@ -118,23 +89,14 @@ export function avviaSimulatore(cfg) {
 
   async function compila() {
     const codice = editor.valore()
-    if (!compilatorePronto) scriviStato('Aspetto che il compilatore sia pronto…')
-    await preparazione
+    if (!preparazione.pronto) scriviStato('Aspetto che il compilatore sia pronto…')
+    await preparazione.promessa
     scriviStato('Compilo…')
-    const r = await compilatore.compila(cfg.sorgenteCompleto(codice))
-    const { errori, avvisi } = leggiDiagnostica(r.diagnostica, cfg.diagnostica)
-    editor.segnaRighe([
-      ...avvisi.filter(a => a.riga).map(a => [a.riga, 'riga-avviso']),
-      ...errori.filter(e => e.riga && !e.nota).map(e => [e.riga, 'riga-errore']),
-    ])
-    const voci = [
-      ...errori.map(e => ({ ...e, tipo: e.nota ? 'avviso' : 'errore', etichetta: e.nota ? 'Nota:' : 'Errore:' })),
-      ...avvisi.map(a => ({ ...a, tipo: 'avviso', etichetta: 'Attenzione:' })),
-    ]
+    const { ok, voci, numeroErrori } = await compilaConDiagnostica(compilatore, cfg.sorgenteCompleto(codice), cfg.diagnostica, editor)
     mostraMessaggi(voci)
-    if (!r.ok) {
+    if (!ok) {
       stato.compilato = false
-      scriviStato(`Il codice non compila: ${errori.filter(e => !e.nota).length === 1 ? 'c\'è un errore' : 'ci sono degli errori'} da correggere.`)
+      scriviStato(statoNonCompila(numeroErrori))
       return { ok: false, voci }
     }
     stato.compilato = true
