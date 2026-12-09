@@ -4,7 +4,7 @@ import { scritto } from '../comune/cpp.js'
 import { avviaSimulatore } from '../comune/simulatore.js'
 import {
   CLASSE, CODICE_INIZIALE, DIAGNOSTICA, SETTER, VALORI_COSTRUTTORE, casiVerifica, finoAllAtterraggio,
-  inputSimulazione, inputVerifica, leggiOutput, sorgenteCompleto, verificaMetodo,
+  inputSimulazione, inputVerifica, leggiOutput, sorgenteCompleto, verificaGittata, verificaMetodo,
 } from './programma.js'
 import { disegnaTraiettoria } from './traiettoria.js'
 
@@ -53,8 +53,39 @@ async function verifica({ esegui, codice, setter }) {
   if (vel.stato === 'assente') aggiungi('assente', 'Step 6 · velocita(t)', scritto(codice, 'velocita') ? nonUsabile : 'non l\'hai ancora scritto.')
   else if (vel.stato === 'ok' || vel.colpa) aggiungi('ok', 'Step 6 · velocita(t)', 'è corretto.')
   else aggiungi('errore', 'Step 6 · velocita(t)', 'non è corretto.', vel.messaggi)
+
+  // extra: la gittata
+  const git = verificaGittata(casi, output)
+  if (git.stato === 'assente') {
+    aggiungi('facoltativo', 'Extra · gittata()', scritto(codice, 'gittata')
+      ? 'c\'è nel codice, ma la pagina non riesce a usarlo: deve essere public, senza parametri, e restituire un double.'
+      : 'non l\'hai scritto (è facoltativo).')
+  } else if (git.stato === 'ok') aggiungi('ok', 'Extra · gittata()', 'è corretto.')
+  else aggiungi('errore', 'Extra · gittata()', 'non è corretto.', git.messaggi)
   return voci
 }
+
+// il display della gittata: grigio finché lo studente non scrive il metodo
+function aggiornaDisplay(stato) {
+  const display = document.getElementById('display-gittata')
+  const riga = stato.primaRiga
+  const valore = riga?.gittata ?? null
+  const attivo = valore !== null && !stato.ultimoErrore
+  display.classList.toggle('inattivo', !attivo)
+  display.querySelector('output').textContent = attivo
+    ? `${Number.isFinite(valore) ? valore.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '?'} m`
+    : '— m'
+  display.dataset.suggerimento = scritto(stato.codiceCompilato ?? '', 'gittata') && !attivo
+    ? 'Hai scritto gittata, ma la pagina non riesce a usarlo: deve essere public, senza parametri, e restituire un double.'
+    : 'Extra: scrivi il metodo double gittata() per vedere qui il suo valore.'
+}
+
+document.getElementById('display-gittata').addEventListener('click', e => {
+  const d = e.currentTarget
+  if (!d.classList.contains('inattivo')) return
+  d.classList.add('mostra')
+  setTimeout(() => d.classList.remove('mostra'), 2500)
+})
 
 const DESCRIZIONE = 'deve essere public, ricevere un double (l\'istante t) e restituire un Punto, cioè una struct con i campi x e y.'
 
@@ -95,7 +126,9 @@ avviaSimulatore({
   metodi: [
     { nome: 'posizione', presente: r => r.x !== null, descrizione: DESCRIZIONE },
     { nome: 'velocita', presente: r => r.vx !== null, descrizione: DESCRIZIONE },
+    { nome: 'gittata', presente: r => r.gittata !== null, descrizione: 'deve essere public, senza parametri, e restituire un double.' },
   ],
+  dopoSimulazione: aggiornaDisplay,
   prossimoStep(riga, setter, codice) {
     if (!riga || riga.x === null) {
       return haStruct(codice ?? '')
@@ -104,6 +137,7 @@ avviaSimulatore({
     }
     if (!setter || !setter.h || !setter.v0 || !setter.angolo) return 'Ora scrivi i setter (step 5): con quelli si attivano gli slider.'
     if (riga.vx === null) return 'Ora scrivi velocita(t) (step 6).'
+    if (riga.gittata === null) return 'Hai fatto tutti gli step: premi ✓ Verifica. Se vuoi, prova l\'extra: double gittata().'
     return `Hai scritto tutti i metodi di ${CLASSE}: cambia le condizioni iniziali con gli slider e premi ✓ Verifica.`
   },
   verifica,

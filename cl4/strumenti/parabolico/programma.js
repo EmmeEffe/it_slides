@@ -36,6 +36,9 @@ public:
     // Step 6: Punto velocita(double t)
 
 
+    // Extra: double gittata()
+
+
 };
 `
 
@@ -43,6 +46,7 @@ public:
 const DOPO = `${INIZIO_NASCOSTO}namespace nascosto_ {
 ${prova('posizione', 'double(m.posizione(t).x), double(m.posizione(t).y)', 'double t, double& x, double& y', 'auto p = m.posizione(t); x = p.x; y = p.y')}
 ${prova('velocita', 'double(m.velocita(t).x), double(m.velocita(t).y)', 'double t, double& x, double& y', 'auto p = m.velocita(t); x = p.x; y = p.y')}
+${prova('gittata', 'double(m.gittata())', 'double& r', 'r = m.gittata()')}
 ${prova('setH', `m.${SETTER.h}(v)`, 'double v', `m.${SETTER.h}(v)`)}
 ${prova('setV0', `m.${SETTER.v0}(v)`, 'double v', `m.${SETTER.v0}(v)`)}
 ${prova('setAngolo', `m.${SETTER.angolo}(v)`, 'double v', `m.${SETTER.angolo}(v)`)}
@@ -75,6 +79,9 @@ int main() {
             nascosto_::stampa(cv, vx, vy);
             std::printf("\\n");
         }
+        double gittata = 0;
+        if (nascosto_::gittata(moto, gittata, 0)) std::printf("@gittata %d %.12g\\n", c, gittata);
+        else std::printf("@gittata %d -\\n", c);
     }
     std::fflush(stdout);
     return 0;
@@ -106,7 +113,8 @@ export const PASSI = 500
 export const inputSimulazione = ({ h, v0, angolo }) => `1\n${h} ${v0} ${angolo} 1 ${PASSI} ${DURATA_MASSIMA / PASSI}\n`
 
 // "@setter sh sv sa" dice quali setter esistono; righe "@ caso t x y vx vy" ("-" se il
-// metodo non c'è); tutto il resto è ciò che ha stampato lo studente
+// metodo non c'è); "@gittata caso valore" alla fine di ogni caso (il valore finisce in ogni
+// riga del caso, campo gittata); tutto il resto è ciò che ha stampato lo studente
 export function leggiOutput(output) {
   const casi = []
   const altro = []
@@ -116,6 +124,11 @@ export function leggiOutput(output) {
     const s = riga.match(/^@setter (\d) (\d) (\d)$/)
     if (s) {
       setter = { h: s[1] === '1', v0: s[2] === '1', angolo: s[3] === '1' }
+      continue
+    }
+    const g = riga.match(/^@gittata (\d+) (\S+)$/)
+    if (g) {
+      for (const r of casi[Number(g[1])] ?? []) r.gittata = num(g[2])
       continue
     }
     const m = riga.match(/^@ (\d+) (\S+) (\S+) (\S+) (\S+) (\S+)$/)
@@ -136,7 +149,7 @@ export function finoAllAtterraggio(righe) {
     if (q.y < 0 && p.y >= 0) {
       const f = p.y / (p.y - q.y)
       const mix = campo => p[campo] === null ? null : p[campo] + (q[campo] - p[campo]) * f
-      const atterraggio = { t: mix('t'), x: mix('x'), y: 0, vx: mix('vx'), vy: mix('vy') }
+      const atterraggio = { t: mix('t'), x: mix('x'), y: 0, vx: mix('vx'), vy: mix('vy'), gittata: p.gittata }
       return { righe: [...righe.slice(0, i), atterraggio], durata: atterraggio.t }
     }
   }
@@ -263,4 +276,36 @@ export function verificaMetodo(nomeMetodo, casi, casiOutput) {
 
   messaggi.push(`Con ${descriviCaso(primo.caso)}, all'istante t = ${it(primo.t)} s ${metodo.nome} è ${punto(primo.ottenuto, metodo.unita)}, ma dovrebbe essere ${punto(primo.atteso, metodo.unita)}.`)
   return { stato: 'sbagliato', messaggi, colpa }
+}
+
+// ---------------------------------------------------------------------------------------
+// Extra: la gittata, cioè la x quando l'oggetto torna a terra (y = 0)
+
+export function gittataGiusta({ h, v0, angolo }) {
+  const vx = v0 * Math.cos(rad(angolo)), vy = v0 * Math.sin(rad(angolo))
+  const tempoDiVolo = (vy + Math.sqrt(vy * vy + 2 * G * h)) / G
+  return vx * tempoDiVolo
+}
+
+// la formula "da libro" v₀²·sin(2θ)/g vale solo partendo da terra
+const gittataDaTerra = ({ v0, angolo }, trig = rad) => v0 * v0 * Math.sin(2 * trig(angolo)) / G
+
+export function verificaGittata(casi, casiOutput) {
+  const righe = casi.map((caso, i) => ({ caso, ottenuto: casiOutput[i]?.[0]?.gittata ?? null, atteso: gittataGiusta(caso) }))
+  if (righe.length === 0 || righe[0].ottenuto === null) return { stato: 'assente', messaggi: [], colpa: null }
+  const ok = (o, a) => Math.abs(o - a) <= Math.max(0.05, 3e-3 * Math.abs(a))
+  const sbagliate = righe.filter(r => !ok(r.ottenuto, r.atteso))
+  if (sbagliate.length === 0) return { stato: 'ok', messaggi: [], colpa: null }
+  const messaggi = []
+  const conSetter = righe.some(r => r.caso.usaSetter)
+  if (sbagliate.some(r => !Number.isFinite(r.ottenuto))) {
+    messaggi.push('Esce un valore senza senso (forse una radice quadrata di un numero negativo o una divisione per zero).')
+  } else if (conSetter && sbagliate.every(r => r.caso.h !== 0) && sbagliate.every(r => ok(r.ottenuto, gittataDaTerra(r.caso)))) {
+    messaggi.push('La formula v₀²·sin(2θ)/g vale solo se l\'oggetto parte da terra. Con un\'altezza iniziale h calcola prima il tempo di volo (quando y torna a 0) e poi la x in quell\'istante.')
+  } else if (sbagliate.every(r => ok(r.ottenuto, gittataDaTerra(r.caso, g => g)))) {
+    messaggi.push('Sembra che tu passi a sin l\'angolo in gradi: in C++ vuole i radianti.')
+  }
+  const primo = sbagliate[0]
+  messaggi.push(`Con ${descriviCaso(primo.caso)} la gittata vale ${it(primo.ottenuto)} m, ma dovrebbe valere ${it(primo.atteso)} m.`)
+  return { stato: 'sbagliato', messaggi, colpa: null }
 }

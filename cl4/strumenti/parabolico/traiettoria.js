@@ -15,6 +15,11 @@ export function disegnaTraiettoria(canvas, { dati, t, messaggio }) {
 
   // area da mostrare: tutta la traiettoria, il punto di lancio e il suolo
   const xs = dati.map(d => d.x), ys = dati.map(d => d.y)
+  // la gittata calcolata dallo studente (extra), se c'è e non è un valore assurdo
+  const gittata = dati[0].gittata
+  const conGittata = typeof gittata === 'number' && Number.isFinite(gittata)
+    && Math.abs(gittata) <= 3 * Math.max(1, ...xs.map(Math.abs))
+  if (conGittata) xs.push(gittata)
   let xMin = Math.min(0, ...xs), xMax = Math.max(1, ...xs)
   let yMin = Math.min(0, ...ys), yMax = Math.max(1, ...ys)
   // un po' di spazio sopra il punto più alto e dopo l'atterraggio
@@ -69,6 +74,28 @@ export function disegnaTraiettoria(canvas, { dati, t, messaggio }) {
   ctx.moveTo(sx, py(0))
   ctx.lineTo(sx + larg, py(0))
   ctx.stroke()
+
+  // bandierina sulla gittata calcolata dallo studente
+  if (conGittata) {
+    const X = px(gittata), Y = py(0)
+    ctx.strokeStyle = c.testo
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(X, Y)
+    ctx.lineTo(X, Y - 26)
+    ctx.stroke()
+    ctx.fillStyle = c.serie[2]
+    ctx.beginPath()
+    ctx.moveTo(X, Y - 26)
+    ctx.lineTo(X + 14, Y - 21)
+    ctx.lineTo(X, Y - 16)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = c.testo
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'bottom'
+    ctx.fillText('gittata', X, Y - 29)
+  }
 
   // tutta la traiettoria (tratteggiata) e la parte già percorsa
   const serieX = c.serie[0]

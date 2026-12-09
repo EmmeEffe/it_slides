@@ -36,6 +36,7 @@
             <li><strong>I setter.</strong> Scrivi <code>setAltezzaIniziale</code>, <code>setVelocitaIniziale</code> e <code>setAngolo</code> (l'angolo in gradi): ognuno riceve un <code>double</code> e non restituisce niente. Quando ci sono, si attivano gli slider.</li>
             <li><strong>La velocità.</strong> Scrivi <code>Punto velocita(double t)</code>, che restituisce le due componenti della velocità nei campi <code>x</code> e <code>y</code>: compaiono la freccia della velocità e il suo grafico.</li>
           </ol>
+          <p class="extra"><strong>Extra · la gittata.</strong> Scrivi <code>double gittata()</code>, senza parametri, che restituisce la distanza orizzontale a cui l'oggetto torna a terra (cioè la <code>x</code> quando <code>y</code> torna a 0). Il suo valore compare nel display sopra la traiettoria, e sulla traiettoria una bandierina segna il punto che hai calcolato.</p>
           <p>Dopo ogni step premi <strong>▶ Avvia simulazione</strong> per provare il codice. Alla fine premi <strong>✓ Verifica</strong>. Il <code>main</code> e gli <code>#include</code> non servono: li aggiunge la pagina.</p>
         </div>
 
@@ -79,7 +80,10 @@
         </div>
 
         <div class="pannello">
-          <div class="intestazione"><span>Traiettoria</span></div>
+          <div class="intestazione">
+            <span>Traiettoria</span>
+            <span class="display inattivo" id="display-gittata" data-suggerimento="Extra: scrivi il metodo double gittata() per vedere qui il suo valore.">Gittata <output>— m</output></span>
+          </div>
           <canvas class="traiettoria" id="scena" aria-label="La traiettoria dell'oggetto lanciato"></canvas>
           <div class="riproduzione">
             <button type="button" class="piccolo" id="play" aria-label="Avvia o ferma l'animazione">⏸</button>

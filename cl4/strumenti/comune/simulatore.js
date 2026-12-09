@@ -17,7 +17,9 @@
 //   metodi               [{ nome, presente(riga), descrizione }] per avvisare se un metodo
 //                        scritto non si riesce a usare
 //   prossimoStep(riga, setter, codice)
-//   verifica({ esegui, codice, setter }) → [{ esito, titolo, testo, messaggi }]
+//   verifica({ esegui, codice, setter }) → [{ esito, titolo, testo, messaggi }], esito tra
+//                        ok, errore, assente, incerto e facoltativo (extra non fatto: va bene)
+//   dopoSimulazione(stato)  facoltativo: aggiorna altre parti della pagina (es. un display)
 
 import { Compilatore } from './compilatore/compilatore.js'
 import { leggiDiagnostica, scritto, spiegaErroreEsecuzione } from './cpp.js'
@@ -193,6 +195,7 @@ export function avviaSimulatore(cfg) {
           voci.push(...metodiNonUsabili(casi[0]?.[0], setter))
         }
         stato.primaRiga = casi[0]?.[0] ?? null
+        cfg.dopoSimulazione?.(stato)
         mostraMessaggi(voci, altro)
         ridisegna()
       } while (simulazioneDaRifare)
@@ -237,8 +240,8 @@ export function avviaSimulatore(cfg) {
   // -------------------------------------------------------------------------------------
   // Verifica
 
-  const SIMBOLI = { ok: '✓', errore: '✗', assente: '–', incerto: '?' }
-  const CLASSI = { ok: 'ok', errore: 'errore', assente: '', incerto: 'avviso' }
+  const SIMBOLI = { ok: '✓', errore: '✗', assente: '–', incerto: '?', facoltativo: '–' }
+  const CLASSI = { ok: 'ok', errore: 'errore', assente: '', incerto: 'avviso', facoltativo: '' }
 
   const voceVerifica = ({ esito, titolo, testo, messaggi = [] }) =>
     `<div class="voce ${CLASSI[esito]}"><span class="etichetta">${SIMBOLI[esito]} ${escape(titolo)}</span> ${escape(testo)}
@@ -267,9 +270,11 @@ export function avviaSimulatore(cfg) {
       }
       const esiti = voci.map(v => v.esito)
       const errori = esiti.includes('errore')
-      const tuttoOk = esiti.every(e => e === 'ok')
+      const tuttoOk = esiti.every(e => e === 'ok' || e === 'facoltativo')
       const conclusione = tuttoOk
-        ? 'Perfetto: tutti gli step sono completi e corretti!'
+        ? (esiti.includes('facoltativo')
+          ? 'Perfetto: tutti gli step sono completi e corretti! Se vuoi, prova anche l\'extra.'
+          : 'Perfetto: tutti gli step sono completi e corretti!')
         : errori
           ? 'Correggi il codice e premi di nuovo ✓ Verifica.'
           : 'Quello che hai scritto finora è corretto: continua con lo step successivo.'

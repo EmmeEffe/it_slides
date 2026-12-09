@@ -81,6 +81,7 @@ textarea.editor-semplice { width: 100%; min-height: 22rem; border: 0; padding: 0
 .istruzioni li { margin-bottom: 0.35rem; padding-left: 0.2rem; }
 .istruzioni li::marker { font-weight: 700; color: var(--primario); }
 .istruzioni p { margin: 0.4rem 0.9rem 0.7rem; font-size: 0.9rem; color: var(--tenue); }
+.istruzioni p.extra { color: var(--testo); font-size: 0.95rem; margin-top: 0.6rem; padding: 0.5rem 0.7rem; border-left: 3px solid var(--avviso); background: var(--avviso-sfondo); border-radius: 4px; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; background: var(--griglia); padding: 0.05em 0.3em; border-radius: 4px; }
 
 /* messaggi del compilatore e verifica */
@@ -117,6 +118,18 @@ input[type=range] { width: 100%; accent-color: var(--primario); }
   background: var(--testo); color: var(--carta); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 2;
 }
 .cursore.inattivo:hover::after, .cursore.inattivo.mostra::after { opacity: 1; }
+
+/* display di un valore calcolato dallo studente (es. la gittata): grigio finché il metodo
+   non c'è, con lo stesso suggerimento degli slider ma sotto */
+.display { position: relative; display: inline-flex; align-items: baseline; gap: 0.5rem; padding: 0.15rem 0.7rem; border: 1px solid var(--bordo); border-radius: 6px; background: var(--sfondo); font-weight: 400; font-size: 0.9rem; cursor: default; }
+.display output { font: 600 1.05rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; min-width: 6.5ch; text-align: right; }
+.display.inattivo { color: var(--tenue); opacity: 0.6; }
+.display.inattivo::after {
+  content: attr(data-suggerimento); position: absolute; right: 0; top: calc(100% + 6px);
+  width: max-content; max-width: 16rem; padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.85rem; line-height: 1.35;
+  background: var(--testo); color: var(--carta); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 2;
+}
+.display.inattivo:hover::after, .display.inattivo.mostra::after { opacity: 1; }
 canvas { display: block; width: 100%; }
 canvas.pista { height: 150px; }
 canvas.traiettoria { height: 300px; }

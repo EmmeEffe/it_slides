@@ -47,8 +47,9 @@ con il link diretto, es. `https://emmeeffe.github.io/it_slides/cl4/strumenti/mot
 - `cl4/strumenti/parabolico/`: moto parabolico. Lo studente scrive la `struct Punto` (x, y) e la
   classe `MotoParabolico` in 6 step: struct, variabili, costruttore `MotoParabolico()` (da terra,
   20 m/s, 45°), `Punto posizione(double t)`, i setter `setAltezzaIniziale`,
-  `setVelocitaIniziale` e `setAngolo` (in gradi), `Punto velocita(double t)`. La simulazione si
-  ferma quando l'oggetto tocca terra.
+  `setVelocitaIniziale` e `setAngolo` (in gradi), `Punto velocita(double t)`. Extra:
+  `double gittata()`, mostrata in un display (grigio finché il metodo non c'è) e con una
+  bandierina sulla traiettoria. La simulazione si ferma quando l'oggetto tocca terra.
 - `cl4/strumenti/comune/`: parti condivise. Il compilatore clang in WebAssembly (circa 60 MB
   scaricati da jsDelivr la prima volta, poi in cache), la logica della pagina
   (`simulatore.js`), editor, grafici, stile e traduzione degli errori (`cpp.js`). Ogni
