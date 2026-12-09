@@ -35,7 +35,12 @@ h1 { margin: 0.4rem 0 0.2rem; font-size: 1.6rem; line-height: 1.25; }
 .formula var { font-style: italic; }
 .formula .tenue { font: 0.85rem system-ui, sans-serif; color: var(--tenue); }
 .frazione { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.75em; line-height: 1.05; text-align: center; margin: 0 0.1em; }
-.frazione > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.15em; }
+.frazione > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.15em 0.1em; }
+.frazione.grande { font-size: 0.85em; }
+.frazione .tonde { font-size: 1.15em; }
+.radice { font: 1.15em/1 "Cambria Math", "STIX Two Math", "Segoe UI Symbol", system-ui, sans-serif; vertical-align: -0.05em; }
+.nota-formula { font-size: 0.85rem; color: var(--tenue); }
+.nota-formula var { font: italic 1.1em Georgia, serif; }
 .legenda { flex-basis: 100%; margin: 0; font-size: 0.85rem; color: var(--tenue); }
 .legenda var { font: italic 1.1em Georgia, serif; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.2rem; align-items: start; }
