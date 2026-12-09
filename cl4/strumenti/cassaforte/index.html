@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La cassaforte</title>
+  <meta name="description" content="Una classe con un segreto: scrivi la Cassaforte, aprila dal tastierino e guarda nello schema della memoria perché il codice è private.">
+  <meta name="ordine" content="5">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <link rel="stylesheet" href="../comune/stile.css">
+  <style>
+    /* la cassaforte */
+    .macchina { padding: 0.9rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem 1.2rem; align-items: start; }
+    @media (max-width: 560px) { .macchina { grid-template-columns: minmax(0, 1fr); } }
+    .cassa { width: 11rem; height: 11rem; border-radius: 10px; background: #4b5563; border: 4px solid #374151; position: relative; perspective: 600px; }
+    .interno { position: absolute; inset: 0.6rem; border-radius: 6px; background: #1f2937; display: flex; align-items: center; justify-content: center; color: #fde68a; font-weight: 700; font-size: 0.9rem; text-align: center; }
+    .lingotti { display: flex; gap: 0.2rem; }
+    .lingotti i { width: 1.6rem; height: 0.8rem; background: #eab308; border: 1px solid #a16207; border-radius: 2px; display: block; }
+    .porta { position: absolute; inset: 0.3rem; border-radius: 6px; background: linear-gradient(145deg, #9ca3af, #6b7280); border: 2px solid #374151; transform-origin: left center; transition: transform 0.6s ease; display: flex; align-items: center; justify-content: center; }
+    .porta .manopola { width: 3.2rem; height: 3.2rem; border-radius: 50%; border: 4px solid #374151; background: #d1d5db; position: relative; transition: transform 0.6s ease; }
+    .porta .manopola::before, .porta .manopola::after { content: ""; position: absolute; background: #374151; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+    .porta .manopola::before { width: 80%; height: 4px; }
+    .porta .manopola::after { width: 4px; height: 80%; }
+    .cassa.aperta .porta { transform: rotateY(-75deg); }
+    .cassa.aperta .manopola { transform: rotate(90deg); }
+    .cassa.ignota .porta::after { content: "?"; position: absolute; top: 0.3rem; right: 0.5rem; font-weight: 700; color: #111827; }
+    .spie { display: flex; gap: 0.8rem; margin-top: 0.6rem; font-size: 0.85rem; }
+    .spia { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .spia i { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: #d1d5db; border: 1px solid #9ca3af; display: inline-block; }
+    .spia.verde.accesa i { background: #22c55e; border-color: #15803d; box-shadow: 0 0 6px #22c55e; }
+    .spia.rossa.accesa i { background: #ef4444; border-color: #b91c1c; box-shadow: 0 0 6px #ef4444; }
+    .comandi-cassa { display: flex; flex-direction: column; gap: 0.7rem; }
+    .tastierino { display: grid; grid-template-columns: repeat(3, 2.8rem); gap: 0.35rem; }
+    .tastierino button { padding: 0.4rem 0; font: 600 1rem ui-monospace, Menlo, Consolas, monospace; }
+    .tastierino button.apri { grid-column: span 3; font-family: inherit; }
+    .digitato { background: #111827; color: #4ade80; border-radius: 6px; padding: 0.35rem 0.6rem; font: 600 1.15rem ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.25em; min-height: 2.1rem; width: 9.1rem; }
+    .riga-comandi { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .riga-comandi input { width: 6rem; font: inherit; padding: 0.3rem 0.4rem; border-radius: 6px; border: 1px solid var(--bordo); background: var(--carta); color: var(--testo); }
+    .tentativi { font-size: 0.9rem; color: var(--tenue); }
+    /* chiamate */
+    .chiamata { padding: 0.7rem 0.9rem; font: 1.05rem/1.5 ui-monospace, Menlo, Consolas, monospace; min-height: 3.2rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+    .freccia { color: var(--tenue); }
+    .valore-true { color: var(--ok); font-weight: 700; }
+    .valore-false { color: var(--errore); font-weight: 700; }
+    .nuova { animation: compare 0.3s ease-out; }
+    @keyframes compare { from { transform: translateY(-0.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
+    ol.storia { margin: 0; padding: 0.5rem 0.9rem 0.7rem 2.6rem; max-height: 14rem; overflow: auto; font: 0.88rem/1.6 ui-monospace, Menlo, Consolas, monospace; border-top: 1px solid var(--bordo); }
+    ol.storia li::marker { color: var(--tenue); }
+    .commento { color: var(--tenue); }
+    /* elementi bloccati finché manca il metodo */
+    .bloccabile { position: relative; display: inline-flex; }
+    .bloccabile.inattivo > * { opacity: 0.5; }
+    .bloccabile.inattivo::after {
+      content: attr(data-suggerimento); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+      width: max-content; max-width: 15rem; padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.85rem; line-height: 1.35; font-weight: 400;
+      background: var(--testo); color: var(--carta); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 3;
+    }
+    .bloccabile.inattivo:hover::after, .bloccabile.inattivo.mostra::after { opacity: 1; }
+
+    /* schema della memoria */
+    .schema-pannello { margin-top: 1.2rem; }
+    .schema { position: relative; display: grid; grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 2fr); gap: 3.5rem; padding: 1rem; }
+    @media (max-width: 760px) { .schema { grid-template-columns: minmax(0, 1fr); gap: 2.2rem; } }
+    .schema svg.frecce { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+    .fuori { border: 1px dashed var(--assi); border-radius: 8px; padding: 0.6rem 0.8rem; display: flex; flex-direction: column; gap: 0.4rem; align-self: start; }
+    .fuori .titolo, .oggetto .titolo { font-weight: 600; font-size: 0.95rem; }
+    .fuori .titolo span, .oggetto .titolo span { font-weight: 400; color: var(--tenue); font-size: 0.85rem; }
+    .fuori code { background: var(--sfondo); border: 1px solid var(--bordo); padding: 0.15rem 0.4rem; width: fit-content; }
+    .fuori code.ultima { border-color: var(--primario); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primario) 20%, transparent); }
+    .fuori .vietato { font-size: 0.85rem; color: var(--errore); margin-top: 0.6rem; }
+    .fuori .vietato code { border-style: dashed; border-color: var(--errore); text-decoration: line-through; }
+    .oggetto { border: 2px solid var(--assi); border-radius: 10px; padding: 0.6rem 0.8rem 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; }
+    .parti { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.6rem; }
+    @media (max-width: 560px) { .parti { grid-template-columns: minmax(0, 1fr); } }
+    .zona { border-radius: 8px; padding: 0.5rem 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .zona.pubblica { background: color-mix(in srgb, var(--primario) 8%, transparent); border: 1px solid color-mix(in srgb, var(--primario) 35%, transparent); }
+    .zona.privata { background: var(--sfondo); border: 1px solid var(--bordo); }
+    .zona .etichetta { font-size: 0.8rem; color: var(--tenue); display: flex; align-items: center; gap: 0.3rem; }
+    .metodo { font: 0.85rem/1.3 ui-monospace, Menlo, Consolas, monospace; padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--bordo); background: var(--carta); cursor: default; overflow-wrap: anywhere; }
+    .metodo.attivo { border-color: var(--primario); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primario) 25%, transparent); }
+    .metodo.mancante { border-style: dashed; color: var(--tenue); background: transparent; }
+    .variabile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem; align-items: baseline; font: 0.88rem/1.3 ui-monospace, Menlo, Consolas, monospace; padding: 0.3rem 0.5rem; border-radius: 6px; border: 1px solid var(--bordo); background: var(--carta); transition: background 0.3s; }
+    .variabile .tipo { color: var(--tenue); }
+    .variabile .val { font-weight: 700; }
+    .variabile .vecchio { color: var(--tenue); text-decoration: line-through; font-weight: 400; margin-right: 0.3rem; }
+    .variabile.cambiata { background: var(--avviso-sfondo); border-color: var(--avviso); }
+    .variabile.pubblica-male { border-color: var(--errore); }
+    .legenda-schema { font-size: 0.82rem; color: var(--tenue); display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; padding: 0 1rem 0.8rem; }
+    .legenda-schema svg { vertical-align: middle; }
+    .domanda { margin: 0 1rem 1rem; padding: 0.5rem 0.7rem; border-left: 3px solid var(--primario); background: color-mix(in srgb, var(--primario) 7%, transparent); border-radius: 4px; font-size: 0.93rem; }
+  </style>
+  <script type="module" src="cassaforte.js"></script>
+</head>
+<body>
+  <main>
+    <a class="torna" href="../../../index.html">← Tutte le presentazioni e gli esercizi</a>
+    <h1>La cassaforte</h1>
+    <p class="sottotitolo">Scrivi la classe <code>Cassaforte</code>, premi <strong>▶ Crea la cassaforte</strong> e prova ad aprirla dal tastierino. La pagina la crea con <code>Cassaforte c(1234);</code></p>
+
+    <div class="layout">
+      <section class="colonna">
+        <div class="pannello istruzioni">
+          <div class="intestazione"><span>Istruzioni</span></div>
+          <ol>
+            <li><strong>Le variabili.</strong> Nella parte <code>private</code> dichiara le variabili che servono: il codice, se la cassaforte è aperta, quanti tentativi sbagliati di fila sono stati fatti e se è bloccata.</li>
+            <li><strong>Il costruttore.</strong> Scrivi <code>Cassaforte(int codice)</code>: salva il codice; la cassaforte parte chiusa, non bloccata e con 0 tentativi sbagliati.</li>
+            <li><strong>Aperta o chiusa?</strong> Scrivi <code>bool isAperta()</code>. Si accende la spia verde e si vede la porta.</li>
+            <li><strong>Aprire.</strong> Scrivi <code>bool apri(int codice)</code>: se il codice è giusto apre la cassaforte, azzera i tentativi sbagliati e restituisce <code>true</code>; altrimenti conta un tentativo sbagliato e restituisce <code>false</code>. Si attiva il tastierino.</li>
+            <li><strong>Chiudere.</strong> Scrivi <code>void chiudi()</code>. Si attiva il pulsante <em>Chiudi</em>.</li>
+            <li><strong>Il blocco.</strong> Dopo 3 tentativi sbagliati di fila la cassaforte si blocca: da quel momento <code>apri</code> restituisce sempre <code>false</code>, anche con il codice giusto. Scrivi anche <code>bool isBloccata()</code>: si accende la spia rossa.</li>
+            <li><strong>Cambiare il codice.</strong> Scrivi <code>bool cambiaCodice(int vecchio, int nuovo)</code>: solo se la cassaforte è aperta e il vecchio codice è giusto cambia il codice e restituisce <code>true</code>; altrimenti restituisce <code>false</code>.</li>
+          </ol>
+          <p class="extra"><strong>Extra · i tentativi rimasti.</strong> Scrivi <code>int getTentativiRimasti()</code>, che restituisce quanti tentativi sbagliati mancano al blocco. Compare sotto la cassaforte.</p>
+          <p>Dopo ogni step premi <strong>▶ Crea la cassaforte</strong>. Alla fine premi <strong>✓ Verifica</strong>. Il <code>main</code> e gli <code>#include</code> li aggiunge la pagina.</p>
+        </div>
+
+        <div class="pannello">
+          <div class="intestazione">
+            <span>La tua classe</span>
+            <button type="button" class="piccolo" id="ripristina" title="Cancella il codice e riparti dalla classe vuota">Ricomincia da capo</button>
+          </div>
+          <div id="editor"></div>
+        </div>
+
+        <div class="comandi">
+          <button type="button" class="primario" id="avvia">▶ Crea la cassaforte</button>
+          <button type="button" id="verifica">✓ Verifica</button>
+          <span class="stato" id="stato" role="status"></span>
+        </div>
+        <div class="avanzamento" id="avanzamento" hidden><div></div></div>
+
+        <div class="pannello messaggi" id="messaggi" aria-live="polite"></div>
+        <div class="pannello verifica" id="risultati-verifica" aria-live="polite"></div>
+      </section>
+
+      <section class="colonna">
+        <div class="pannello">
+          <div class="intestazione">
+            <span>La cassaforte <code>c</code></span>
+            <button type="button" class="piccolo" id="ricrea" title="Ricomincia con una cassaforte appena creata">Ricrea la cassaforte</button>
+          </div>
+          <div class="macchina">
+            <div>
+              <span class="bloccabile" id="blocco-porta"><span class="cassa" id="cassa">
+                <span class="interno"><span class="lingotti"><i></i><i></i><i></i></span></span>
+                <span class="porta"><span class="manopola"></span></span>
+              </span></span>
+              <div class="spie">
+                <span class="bloccabile" id="blocco-spia-aperta"><span class="spia verde" id="spia-aperta"><i></i>aperta</span></span>
+                <span class="bloccabile" id="blocco-spia-bloccata"><span class="spia rossa" id="spia-bloccata"><i></i>bloccata</span></span>
+              </div>
+              <span class="bloccabile" id="blocco-tentativi"><span class="tentativi" id="tentativi">Tentativi rimasti: ?</span></span>
+            </div>
+            <div class="comandi-cassa">
+              <span class="bloccabile" id="blocco-tastierino"><span style="display:flex; flex-direction:column; gap:0.4rem">
+                <span class="digitato" id="digitato" aria-live="polite"></span>
+                <span class="tastierino" id="tastierino"></span>
+              </span></span>
+              <span class="bloccabile" id="blocco-chiudi"><button type="button" id="chiudi">Chiudi</button></span>
+              <span class="bloccabile" id="blocco-cambia"><span class="riga-comandi">
+                <input type="number" id="vecchio" placeholder="vecchio" aria-label="Codice vecchio">
+                <input type="number" id="nuovo" placeholder="nuovo" aria-label="Codice nuovo">
+                <button type="button" id="cambia">Cambia codice</button>
+              </span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pannello">
+          <div class="intestazione"><span>La chiamata</span></div>
+          <div class="chiamata" id="chiamata"><span class="commento">Quando usi la cassaforte, qui vedi il metodo che viene chiamato.</span></div>
+          <ol class="storia" id="storia" reversed></ol>
+        </div>
+      </section>
+    </div>
+
+    <section class="pannello schema-pannello" aria-label="Schema della memoria e dei metodi">
+      <div class="intestazione"><span>Schema della memoria e dei metodi</span></div>
+      <div class="schema" id="schema"></div>
+      <div class="legenda-schema">
+        <span><svg width="34" height="10"><line x1="1" y1="5" x2="26" y2="5" stroke="currentColor" stroke-width="2"/><path d="M33 5 L25 1 L25 9 Z" fill="currentColor"/></svg> il metodo modifica la variabile</span>
+        <span><svg width="34" height="10"><line x1="1" y1="5" x2="33" y2="5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/></svg> il metodo legge la variabile</span>
+        <span>Passa con il mouse su un metodo per vedere quali variabili usa. In giallo le variabili cambiate dall'ultima chiamata.</span>
+      </div>
+      <p class="domanda"><strong>Domanda:</strong> perché nella classe non c'è un metodo <code>getCodice()</code>? E cosa succederebbe se la variabile del codice fosse <code>public</code>?</p>
+    </section>
+  </main>
+</body>
+</html>

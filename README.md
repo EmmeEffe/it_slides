@@ -64,6 +64,13 @@ dato da `<meta name="ordine" content="1">`.
   grigi finché il metodo che li usa non c'è; ogni azione mostra la chiamata di metodo e il
   valore restituito. A ogni azione la pagina riesegue il programma con tutte le azioni fatte
   finora, così lo stato è quello di un unico oggetto.
+- `cl4/strumenti/cassaforte/`: la classe `Cassaforte` (codice private, `apri`, `chiudi`, blocco
+  dopo 3 tentativi, `cambiaCodice`, extra `getTentativiRimasti`) usata da un tastierino, con lo
+  schema della memoria: l'oggetto `c` con i metodi public, le variabili private e i loro
+  valori, e le frecce di quali variabili ogni metodo legge o modifica (analisi del testo in
+  `analisi.js`; per leggere le variabili private il codice viene compilato con
+  `#define private public`). La verifica controlla anche che due casseforti non condividano
+  le variabili.
 - `cl4/strumenti/comune/`: parti condivise. Il compilatore clang in WebAssembly (circa 60 MB
   scaricati da jsDelivr la prima volta, poi in cache), la logica della pagina
   (`simulatore.js`), editor, grafici, stile e traduzione degli errori (`cpp.js`). Ogni
