@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulatore: moto parabolico</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <link rel="stylesheet" href="../comune/stile.css">
+  <script type="module" src="parabolico.js"></script>
+</head>
+<body>
+  <main>
+    <a class="torna" href="../../../index.html">← Tutte le presentazioni e gli esercizi</a>
+    <h1>Simulatore: moto parabolico</h1>
+    <p class="sottotitolo">Costruisci la classe <code>MotoParabolico</code> in C++ seguendo gli step, poi premi <strong>▶ Avvia simulazione</strong> e guarda come si muove l'oggetto.</p>
+
+    <section class="pannello formule" aria-label="Formule del moto parabolico">
+      <div class="formula"><span class="nome">Posizione</span><span class="eq"><var>x</var>(<var>t</var>) = <var>v</var><sub>0</sub>·cos <var>θ</var>·<var>t</var></span><span class="eq"><var>y</var>(<var>t</var>) = <var>h</var> + <var>v</var><sub>0</sub>·sin <var>θ</var>·<var>t</var> − <span class="frazione"><span>1</span><span>2</span></span>·<var>g</var>·<var>t</var><sup>2</sup></span></div>
+      <div class="formula"><span class="nome">Velocità</span><span class="eq"><var>v</var><sub>x</sub>(<var>t</var>) = <var>v</var><sub>0</sub>·cos <var>θ</var></span><span class="eq"><var>v</var><sub>y</sub>(<var>t</var>) = <var>v</var><sub>0</sub>·sin <var>θ</var> − <var>g</var>·<var>t</var></span></div>
+      <p class="legenda"><var>h</var> altezza iniziale (m) · <var>v</var><sub>0</sub> velocità iniziale (m/s) · <var>θ</var> angolo di lancio (gradi) · <var>g</var> = 9,81 m/s² · <var>t</var> tempo (s). In C++ <code>sin</code> e <code>cos</code> vogliono l'angolo in radianti: <code>θ * M_PI / 180</code>.</p>
+    </section>
+
+    <div class="layout">
+      <section class="colonna">
+        <div class="pannello istruzioni">
+          <div class="intestazione"><span>Istruzioni</span></div>
+          <ol>
+            <li><strong>La struct.</strong> Prima della classe definisci la <code>struct Punto</code> con due campi <code>double</code>: <code>x</code> e <code>y</code>.</li>
+            <li><strong>Le variabili.</strong> Decidi quali variabili servono per descrivere il lancio (guarda le formule) e dichiarale nella parte <code>private</code>.</li>
+            <li><strong>Il costruttore.</strong> Scrivi il costruttore <code>MotoParabolico()</code>, senza parametri: l'oggetto viene lanciato <strong>da terra</strong> (h = 0 m) con una <strong>velocità di 20 m/s</strong> e un <strong>angolo di 45°</strong>.</li>
+            <li><strong>La posizione.</strong> Scrivi <code>Punto posizione(double t)</code>, che restituisce un <code>Punto</code> con le coordinate <code>x</code> e <code>y</code> all'istante <code>t</code>. Ora l'oggetto vola!</li>
+            <li><strong>I setter.</strong> Scrivi <code>setAltezzaIniziale</code>, <code>setVelocitaIniziale</code> e <code>setAngolo</code> (l'angolo in gradi): ognuno riceve un <code>double</code> e non restituisce niente. Quando ci sono, si attivano gli slider.</li>
+            <li><strong>La velocità.</strong> Scrivi <code>Punto velocita(double t)</code>, che restituisce le due componenti della velocità nei campi <code>x</code> e <code>y</code>: compaiono la freccia della velocità e il suo grafico.</li>
+          </ol>
+          <p>Dopo ogni step premi <strong>▶ Avvia simulazione</strong> per provare il codice. Alla fine premi <strong>✓ Verifica</strong>. Il <code>main</code> e gli <code>#include</code> non servono: li aggiunge la pagina.</p>
+        </div>
+
+        <div class="pannello">
+          <div class="intestazione">
+            <span>La tua classe</span>
+            <button type="button" class="piccolo" id="ripristina" title="Cancella il codice e riparti dalla classe vuota">Ricomincia da capo</button>
+          </div>
+          <div id="editor"></div>
+        </div>
+
+        <div class="comandi">
+          <button type="button" class="primario" id="avvia">▶ Avvia simulazione</button>
+          <button type="button" id="verifica">✓ Verifica</button>
+          <span class="stato" id="stato" role="status"></span>
+        </div>
+        <div class="avanzamento" id="avanzamento" hidden><div></div></div>
+
+        <div class="pannello messaggi" id="messaggi" aria-live="polite"></div>
+        <div class="pannello verifica" id="risultati-verifica" aria-live="polite"></div>
+      </section>
+
+      <section class="colonna">
+        <div class="pannello">
+          <div class="intestazione"><span>Condizioni iniziali</span></div>
+          <div class="cursori">
+            <label class="cursore">
+              <span class="valore">Altezza iniziale h <output id="val-h"></output></span>
+              <input type="range" id="h" min="0" max="50" step="1" value="0">
+            </label>
+            <label class="cursore">
+              <span class="valore">Velocità iniziale v₀ <output id="val-v0"></output></span>
+              <input type="range" id="v0" min="0" max="40" step="0.5" value="20">
+            </label>
+            <label class="cursore">
+              <span class="valore">Angolo θ <output id="val-angolo"></output></span>
+              <input type="range" id="angolo" min="-30" max="90" step="1" value="45">
+            </label>
+          </div>
+          <p class="nota" id="nota-cursori"></p>
+        </div>
+
+        <div class="pannello">
+          <div class="intestazione"><span>Traiettoria</span></div>
+          <canvas class="traiettoria" id="scena" aria-label="La traiettoria dell'oggetto lanciato"></canvas>
+          <div class="riproduzione">
+            <button type="button" class="piccolo" id="play" aria-label="Avvia o ferma l'animazione">⏸</button>
+            <input type="range" id="tempo" min="0" max="10" step="0.01" value="0" aria-label="Istante della simulazione">
+            <output id="val-t">t = 0 s</output>
+          </div>
+          <p class="nota">La simulazione si ferma quando l'oggetto tocca terra. I pallini chiari mostrano dove si trovava ogni mezzo secondo; le due righe tratteggiate sono le componenti della velocità.</p>
+        </div>
+
+        <div class="pannello grafici">
+          <canvas class="grafico" id="grafico-posizione" aria-label="Grafico di x e y in funzione del tempo"></canvas>
+          <canvas class="grafico" id="grafico-velocita" aria-label="Grafico delle componenti della velocità in funzione del tempo"></canvas>
+          <p class="nota">Passa con il mouse sopra un grafico per leggere i valori; clicca per spostare l'animazione in quell'istante.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

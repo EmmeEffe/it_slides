@@ -40,14 +40,20 @@ Pagine HTML già pronte (simulatori, ecc.) in `cl<classe>/strumenti/<nome>/`, co
 `index.html`: vengono pubblicate così come sono ma **non compaiono nell'indice**, si aprono
 con il link diretto, es. `https://emmeeffe.github.io/it_slides/cl4/strumenti/moto/`.
 
-- `cl4/strumenti/moto/`: simulatore del moto uniformemente accelerato. Lo studente scrive solo
-  la classe `Moto` seguendo 5 step: variabili private, costruttore `Moto()` (fermo nell'origine,
-  a = 1 m/s²), `double posizione(double t)`, i setter `setPosizioneIniziale`,
-  `setVelocitaIniziale` e `setAccelerazione` (attivano gli slider), `velocita(t)` e
-  `accelerazione(t)` (attivano i loro grafici). La pagina compila la classe nel browser con
-  clang (WebAssembly, circa 60 MB scaricati da jsDelivr la prima volta e poi tenuti in cache),
-  aggiunge gli `#include` e il `main`, e disegna il moto e i grafici. Il codice nascosto, la
-  traduzione degli errori e la verifica sono in `programma.js`.
+- `cl4/strumenti/moto/`: moto uniformemente accelerato. Lo studente scrive la classe `Moto` in
+  5 step: variabili private, costruttore `Moto()` (fermo nell'origine, a = 1 m/s²),
+  `double posizione(double t)`, i setter `setPosizioneIniziale`, `setVelocitaIniziale` e
+  `setAccelerazione` (attivano gli slider), `velocita(t)` e `accelerazione(t)`.
+- `cl4/strumenti/parabolico/`: moto parabolico. Lo studente scrive la `struct Punto` (x, y) e la
+  classe `MotoParabolico` in 6 step: struct, variabili, costruttore `MotoParabolico()` (da terra,
+  20 m/s, 45°), `Punto posizione(double t)`, i setter `setAltezzaIniziale`,
+  `setVelocitaIniziale` e `setAngolo` (in gradi), `Punto velocita(double t)`. La simulazione si
+  ferma quando l'oggetto tocca terra.
+- `cl4/strumenti/comune/`: parti condivise. Il compilatore clang in WebAssembly (circa 60 MB
+  scaricati da jsDelivr la prima volta, poi in cache), la logica della pagina
+  (`simulatore.js`), editor, grafici, stile e traduzione degli errori (`cpp.js`). Ogni
+  simulatore ha solo la sua configurazione, il codice nascosto con la verifica
+  (`programma.js`) e il disegno della scena.
 
 ## Esercizi
 

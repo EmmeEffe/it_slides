@@ -9,132 +9,7 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
-  <style>
-    :root {
-      color-scheme: light dark;
-      --testo: #1f2937; --tenue: #6b7280; --sfondo: #fafafa; --carta: #ffffff; --link: #2563eb;
-      --bordo: #e5e7eb; --griglia: #eef0f3; --assi: #9ca3af;
-      --primario: #2563eb; --primario-testo: #ffffff;
-      --errore: #b91c1c; --errore-sfondo: #fef2f2; --avviso: #b45309; --avviso-sfondo: #fffbeb;
-      --ok: #15803d; --ok-sfondo: #f0fdf4;
-      --serie-x: #257de0; --serie-v: #f47230; --serie-a: #00b894;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --testo: #e5e7eb; --tenue: #9ca3af; --sfondo: #121212; --carta: #1b1b1b; --link: #60a5fa;
-        --bordo: #2f2f2f; --griglia: #262626; --assi: #6b7280;
-        --primario: #3b82f6; --primario-testo: #ffffff;
-        --errore: #f87171; --errore-sfondo: #2a1414; --avviso: #fbbf24; --avviso-sfondo: #241c0c;
-        --ok: #4ade80; --ok-sfondo: #0f2417;
-        --serie-x: #338ced; --serie-v: #e76624; --serie-a: #00a888;
-      }
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--sfondo); color: var(--testo); font: 16px/1.5 system-ui, sans-serif; }
-    main { max-width: 84rem; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
-    a { color: var(--link); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .torna { font-size: 0.9rem; }
-    h1 { margin: 0.4rem 0 0.2rem; font-size: 1.6rem; line-height: 1.25; }
-    .sottotitolo { margin: 0 0 1.2rem; color: var(--tenue); }
-    .formule { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 2.5rem; padding: 0.8rem 1.1rem; margin-bottom: 1.2rem; }
-    .formula { display: flex; flex-direction: column; gap: 0.1rem; }
-    .formula .nome { font-size: 0.8rem; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.04em; }
-    .formula .eq { font: 1.25rem/1.4 "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, serif; white-space: nowrap; }
-    .formula var { font-style: italic; }
-    .formula .tenue { font: 0.85rem system-ui, sans-serif; color: var(--tenue); }
-    .frazione { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.75em; line-height: 1.05; text-align: center; margin: 0 0.1em; }
-    .frazione > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.15em; }
-    .legenda { flex-basis: 100%; margin: 0; font-size: 0.85rem; color: var(--tenue); }
-    .legenda var { font: italic 1.1em Georgia, serif; }
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.2rem; align-items: start; }
-    @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
-    .colonna { display: flex; flex-direction: column; gap: 1rem; }
-    .pannello { background: var(--carta); border: 1px solid var(--bordo); border-radius: 8px; }
-    .intestazione { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--bordo); font-weight: 600; }
-    button { font: inherit; border-radius: 6px; border: 1px solid var(--bordo); background: var(--carta); color: var(--testo); padding: 0.45rem 0.9rem; cursor: pointer; }
-    button:hover:not(:disabled) { border-color: var(--assi); }
-    button:disabled { opacity: 0.55; cursor: default; }
-    button.piccolo { font-size: 0.85rem; padding: 0.15rem 0.6rem; font-weight: 400; }
-    button.primario { background: var(--primario); border-color: var(--primario); color: var(--primario-testo); font-weight: 600; }
-    button.da-rifare { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primario) 35%, transparent); }
-    .comandi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-    .stato { color: var(--tenue); font-size: 0.92rem; }
-    .avanzamento { height: 6px; background: var(--bordo); border-radius: 3px; overflow: hidden; }
-    .avanzamento > div { height: 100%; width: 0; background: var(--primario); transition: width 0.2s; }
-
-    /* editor */
-    .CodeMirror { height: auto; min-height: 20rem; font-size: 15px; border-radius: 0 0 8px 8px; background: var(--carta); color: var(--testo); }
-    .CodeMirror-gutters { background: var(--carta); border-right: 1px solid var(--bordo); }
-    .CodeMirror-linenumber { color: var(--tenue); }
-    .CodeMirror-cursor { border-left-color: var(--testo); }
-    .CodeMirror-selected { background: color-mix(in srgb, var(--primario) 18%, transparent) !important; }
-    .riga-errore { background: var(--errore-sfondo); }
-    .riga-avviso { background: var(--avviso-sfondo); }
-    @media (prefers-color-scheme: dark) {
-      .cm-s-default .cm-keyword { color: #c792ea; }
-      .cm-s-default .cm-type, .cm-s-default .cm-variable-3 { color: #82aaff; }
-      .cm-s-default .cm-def { color: #ffcb6b; }
-      .cm-s-default .cm-number { color: #f78c6c; }
-      .cm-s-default .cm-string { color: #c3e88d; }
-      .cm-s-default .cm-comment { color: #7f8c98; }
-      .cm-s-default .cm-meta { color: #89ddff; }
-      .cm-s-default .cm-variable, .cm-s-default .cm-variable-2, .cm-s-default .cm-property { color: var(--testo); }
-      .cm-s-default .cm-operator { color: #89ddff; }
-      div.CodeMirror span.CodeMirror-matchingbracket { color: #4ade80; }
-    }
-    textarea.editor-semplice { width: 100%; min-height: 22rem; border: 0; padding: 0.6rem 0.8rem; resize: vertical; font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--carta); color: var(--testo); border-radius: 0 0 8px 8px; tab-size: 4; }
-
-    /* istruzioni */
-    .istruzioni ol { margin: 0.6rem 0 0; padding: 0 0.9rem 0 2.3rem; font-size: 0.95rem; }
-    .istruzioni li { margin-bottom: 0.35rem; padding-left: 0.2rem; }
-    .istruzioni li::marker { font-weight: 700; color: var(--primario); }
-    .istruzioni p { margin: 0.4rem 0.9rem 0.7rem; font-size: 0.9rem; color: var(--tenue); }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; background: var(--griglia); padding: 0.05em 0.3em; border-radius: 4px; }
-
-    /* messaggi del compilatore e verifica */
-    .messaggi:empty, .verifica:empty { display: none; }
-    .messaggi, .verifica { padding: 0.6rem 0.8rem; display: flex; flex-direction: column; gap: 0.5rem; }
-    .voce { border-left: 4px solid var(--assi); padding: 0.35rem 0.7rem; border-radius: 4px; background: var(--sfondo); }
-    .voce.errore { border-color: var(--errore); background: var(--errore-sfondo); }
-    .voce.avviso { border-color: var(--avviso); background: var(--avviso-sfondo); }
-    .voce.ok { border-color: var(--ok); background: var(--ok-sfondo); }
-    .voce .etichetta { font-weight: 600; }
-    .voce.errore .etichetta { color: var(--errore); }
-    .voce.avviso .etichetta { color: var(--avviso); }
-    .voce.ok .etichetta { color: var(--ok); }
-    .voce small { display: block; color: var(--tenue); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; margin-top: 0.15rem; overflow-wrap: anywhere; }
-    .voce ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
-    button.riga { padding: 0 0.4rem; font-size: 0.85rem; margin-right: 0.3rem; }
-    pre.output { margin: 0.2rem 0 0; max-height: 10rem; overflow: auto; font-size: 0.85rem; }
-    .verifica h2 { font-size: 1rem; margin: 0; }
-
-    /* simulazione */
-    .cursori { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem 1.2rem; padding: 0.7rem 0.9rem; }
-    @media (max-width: 560px) { .cursori { grid-template-columns: minmax(0, 1fr); } }
-    .cursori label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.92rem; }
-    .cursori .valore { display: flex; justify-content: space-between; }
-    .cursori .valore output { font-variant-numeric: tabular-nums; font-weight: 600; }
-    input[type=range] { width: 100%; accent-color: var(--primario); }
-    .cursore { position: relative; }
-    .cursore.inattivo { color: var(--tenue); }
-    .cursore.inattivo input { filter: grayscale(1); opacity: 0.5; }
-    /* suggerimento sopra lo slider bloccato (mouse) o dopo un tocco (telefono) */
-    .cursore.inattivo::after {
-      content: attr(data-suggerimento); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
-      width: max-content; max-width: 15rem; padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.85rem; line-height: 1.35;
-      background: var(--testo); color: var(--carta); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 2;
-    }
-    .cursore.inattivo:hover::after, .cursore.inattivo.mostra::after { opacity: 1; }
-    canvas { display: block; width: 100%; }
-    canvas.pista { height: 150px; }
-    canvas.grafico { height: 175px; cursor: crosshair; touch-action: none; }
-    .riproduzione { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.9rem 0.7rem; }
-    .riproduzione output { font-variant-numeric: tabular-nums; min-width: 4.5rem; text-align: right; font-size: 0.92rem; }
-    .grafici { padding: 0.6rem 0.6rem 0.3rem; display: flex; flex-direction: column; gap: 0.6rem; }
-    .nota { color: var(--tenue); font-size: 0.85rem; padding: 0 0.9rem 0.6rem; margin: 0; }
-    .nota:empty { display: none; }
-  </style>
+  <link rel="stylesheet" href="../comune/stile.css">
   <script type="module" src="moto.js"></script>
 </head>
 <body>
@@ -205,7 +80,7 @@
 
         <div class="pannello">
           <div class="intestazione"><span>Pista</span></div>
-          <canvas class="pista" id="pista" aria-label="L'oggetto che si muove sulla pista"></canvas>
+          <canvas class="pista" id="scena" aria-label="L'oggetto che si muove sulla pista"></canvas>
           <div class="riproduzione">
             <button type="button" class="piccolo" id="play" aria-label="Avvia o ferma l'animazione">⏸</button>
             <input type="range" id="tempo" min="0" max="10" step="0.01" value="0" aria-label="Istante della simulazione">
