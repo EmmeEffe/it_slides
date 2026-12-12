@@ -1,0 +1,38 @@
+/* Niente legature nel codice: "==" deve vedersi come due uguali, non come un segno solo */
+code,
+pre,
+.font-mono {
+  font-variant-ligatures: none;
+}
+
+/* Riquadri di testo uno sotto l'altro: meno spazio tra i paragrafi */
+.compatto p {
+  margin: 0.25rem 0;
+}
+
+/* Il foglio a quadretti dei problemi delle elementari */
+.quaderno {
+  background-color: #fdfcf7;
+  background-image:
+    linear-gradient(rgba(96, 165, 250, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96, 165, 250, 0.25) 1px, transparent 1px);
+  background-size: 18px 18px;
+  color: #1e293b;
+  border-radius: 0.5rem;
+  padding: 0.9rem 1.2rem;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
+}
+
+/* Sottolineature: i dati in blu, la richiesta in arancione */
+.sott-dati,
+.sott-richiesta {
+  text-decoration-line: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+.sott-dati {
+  text-decoration-color: #3b82f6;
+}
+.sott-richiesta {
+  text-decoration-color: #f97316;
+}
